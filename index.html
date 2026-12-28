@@ -35,9 +35,9 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .actions{display:flex;flex-wrap:wrap;gap:8px}#go{flex:1 1 100%;order:-1;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}#add,#reset{flex:1}
 .mu{color:var(--mu);font-size:.88rem}
 .lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#etat:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
+#etat:not(:empty),#etat-trajet:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before,#etat-trajet.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
 @keyframes tourne{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){#etat.charge::before{animation:none}}
+@media(prefers-reduced-motion:reduce){#etat.charge::before,#etat-trajet.charge::before{animation:none}}
 .vide{border-style:dashed;box-shadow:none;color:var(--mu)}.vide ol{padding-left:20px;margin:8px 0 0}
 .alerte{border-color:#c77700}
 .verdict{font-size:1.15rem;margin:0 0 14px}
@@ -55,7 +55,12 @@ img.badge{background:#fff;object-fit:contain;padding:2px}
 .marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}.marques summary{cursor:pointer;padding:4px 0}
 .titre{flex-basis:100%;line-height:1.2}
 footer a{color:var(--ac)}
-#etat.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
+#etat.erreur,#etat-trajet.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
+#trajet summary{cursor:pointer;font-weight:600;min-height:32px}#trajet form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#trajet label{font-size:.8rem;color:var(--mu)}#trajet .sugg{right:0}#trajet p{margin:0}
+.frise{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bd);margin:6px 0}
+.frise i{display:block;height:100%;background:var(--op,var(--ac))}.frise .n1{opacity:.45}
+.frise .n0{background:repeating-linear-gradient(45deg,var(--err) 0 3px,transparent 3px 6px)}
 footer{margin-top:24px}
 </style>
 </head>
@@ -82,17 +87,30 @@ footer{margin-top:24px}
 <div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button><button type="submit" id="go">Comparer les opérateurs</button></div>
 <p id="etat" role="status"></p>
 </form>
+<details class="carte" id="trajet"><summary>Comparer sur un trajet en voiture</summary>
+<form id="form-trajet">
+<div class="champ"><label for="depart">Départ</label>
+<input class="adr" id="depart" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-depart" aria-autocomplete="list">
+<ul class="sugg" id="sugg-depart" role="listbox" hidden></ul></div>
+<div class="champ"><label for="arrivee">Arrivée</label>
+<input class="adr" id="arrivee" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-arrivee" aria-autocomplete="list">
+<ul class="sugg" id="sugg-arrivee" role="listbox" hidden></ul></div>
+<button type="submit" id="go-trajet">Comparer sur ce trajet</button>
+<p id="etat-trajet" role="status"></p>
+</form></details>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
 </section>
 <section id="resultats" aria-label="Résultats">
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
 <div id="out"></div>
+<div id="out-trajet"></div>
 </section>
 </main>
 <footer class="mu">
 <details><summary>Comment est calculée l’estimation ?</summary>
 <p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (60 %, meilleure antenne selon la distance, l’orientation et la fréquence), le débit (25 %, variété des bandes) et la densité (15 %, nombre de sites comparé au mieux équipé). Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
+<p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
 <p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
@@ -127,6 +145,34 @@ function memoriser(){
 }
 
 const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs'};
+// Liste de suggestions d'adresses sous un champ ; renvoie la fonction qui la ferme
+function suggestions(champ,liste,surSaisie,surChoix){
+  let props=[], actif=-1, attente, tour=0;
+  const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
+  const choisir=i=>{const p=props[i];fermer();surChoix(p);};
+  const marquer=()=>[...liste.children].forEach((li,i)=>{
+    li.setAttribute('aria-selected',i===actif);if(i===actif)champ.setAttribute('aria-activedescendant',li.id);
+  });
+  champ.oninput=()=>{
+    surSaisie();fermer();
+    const q=champ.value.trim(), moi=tour;if(q.length<3)return;
+    attente=setTimeout(async()=>{
+      let trouves;try{trouves=await chercher(q,5);}catch{return;}
+      if(moi!==tour||!trouves.length)return;
+      props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${liste.id}-${i}">${esc(p.label)}</li>`).join('');
+      [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
+      liste.hidden=false;champ.setAttribute('aria-expanded','true');
+    },300);
+  };
+  champ.onkeydown=e=>{
+    if(liste.hidden)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=e.key==='ArrowDown'?(actif+1)%props.length:(actif<=0?props.length:actif)-1;marquer();}
+    else if(e.key==='Enter'&&actif>=0){e.preventDefault();choisir(actif);}
+    else if(e.key==='Escape')fermer();
+  };
+  champ.onblur=fermer;
+  return fermer;
+}
 let numero=0;
 function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}={}){
   const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
@@ -154,30 +200,7 @@ function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}=
     },()=>signaler('Position indisponible : autorisez la géolocalisation ou saisissez une adresse.'),{timeout:10000});
   };
 
-  let props=[], actif=-1, attente, tour=0;
-  const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
-  const choisir=i=>{d.pos=props[i];champ.value=props[i].label;fermer();memoriser();perimer();};
-  const marquer=()=>[...liste.children].forEach((li,i)=>{
-    li.setAttribute('aria-selected',i===actif);if(i===actif)champ.setAttribute('aria-activedescendant',li.id);
-  });
-  champ.oninput=()=>{
-    d.pos=null;fermer();
-    const q=champ.value.trim(), moi=tour;if(q.length<3)return;
-    attente=setTimeout(async()=>{
-      let trouves;try{trouves=await chercher(q,5);}catch{return;}
-      if(moi!==tour||!trouves.length)return;
-      props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${id}-${i}">${esc(p.label)}</li>`).join('');
-      [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
-      liste.hidden=false;champ.setAttribute('aria-expanded','true');
-    },300);
-  };
-  champ.onkeydown=e=>{
-    if(liste.hidden)return;
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=e.key==='ArrowDown'?(actif+1)%props.length:(actif<=0?props.length:actif)-1;marquer();}
-    else if(e.key==='Enter'&&actif>=0){e.preventDefault();choisir(actif);}
-    else if(e.key==='Escape')fermer();
-  };
-  champ.onblur=fermer;
+  const fermer=suggestions(champ,liste,()=>{d.pos=null;},p=>{d.pos=p;champ.value=p.label;memoriser();perimer();});
   d.fermer=fermer;
   $('lieux').append(d);
 }
@@ -200,7 +223,7 @@ $('theme').onclick=()=>{
 };
 $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
-const vider=()=>{$('out').textContent='';$('vide').hidden=false;};
+const vider=()=>{$('out').textContent='';$('vide').hidden=!!$('out-trajet').childElementCount;};
 // Message d'erreur : on le fait aussi défiler à l'écran
 const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
 let tache=0;
@@ -209,7 +232,7 @@ const perimer=()=>{
   if(!$('go').disabled&&!$('out').childElementCount)return;
   annuler();dire('Vos lieux ont changé : relancez la comparaison.');
 };
-$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();vider();dire('');};
+$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();bouts.forEach(b=>{b.champ.value='';b.pos=null;});effacerTrajet();vider();dire('');};
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
@@ -234,31 +257,29 @@ async function antennes(p,rayon){
   const dLat=rayon/110, dLon=rayon/(110*Math.cos(rad(p.lat))), t=x=>Math.floor(x*10), appels=[];
   for(let x=t(p.lat-dLat);x<=t(p.lat+dLat);x++)for(let y=t(p.lon-dLon);y<=t(p.lon+dLon);y++)appels.push(tuile(`${x}_${y}`));
   const liste=[];
-  for(const [op,site,lat,lon,azimuts,systemes] of (await Promise.all(appels)).flat()){
-    const dl=rad(p.lon-lon),p1=rad(lat),p2=rad(p.lat);
+  for(const tuileLue of await Promise.all(appels))for(const a of lisible(tuileLue)){
+    if(Math.abs(a.lat-p.lat)>dLat*1.01||Math.abs(a.lon-p.lon)>dLon*1.01)continue;
+    const dl=rad(p.lon-a.lon),p1=rad(a.lat),p2=rad(p.lat);
     const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
     const d=12742*Math.asin(Math.sqrt(h));
     if(d>rayon)continue;
     const cap=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*180/Math.PI;
-    const az=(String(azimuts).match(/\d+(\.\d+)?/g)||[]).map(Number);
-    for(const sys of systemes){
-      if(!/^(LTE|5G)/.test(sys))continue;
-      const b=sys.match(/\b(700|800|900|1800|2100|2600|3500|26000)\b/);
-      liste.push({op,b:+b[1],d,cap,az,site,techno:sys.startsWith('5G')?'5G':'4G'});
-    }
+    for(const sys of a.systemes)liste.push({op:a.op,b:sys.b,d,cap,az:a.az,site:a.site,techno:sys.techno});
   }
   return liste;
 }
 
-const borne=x=>Math.min(1,Math.max(0,x));
-// Somme des poids de DEBIT de 700 à 3500 MHz : toutes les bandes proches valent 1
-const DEBIT_MAX=14.5;
+// Décodage d'une tuile, gardé en mémoire : un trajet la consulte des dizaines de fois
+const decodees=new WeakMap();
+function lisible(brute){
+  if(!decodees.has(brute))decodees.set(brute,brute.map(([op,site,lat,lon,azimuts,systemes])=>({op,site,lat,lon,
+    az:(String(azimuts).match(/\d+(\.\d+)?/g)||[]).map(Number),
+    systemes:systemes.filter(x=>/^(LTE|5G)/.test(x)).map(x=>({b:+x.match(/\b(700|800|900|1800|2100|2600|3500|26000)\b/)?.[1],techno:x.startsWith('5G')?'5G':'4G'})).filter(x=>x.b)})));
+  return decodees.get(brute);
+}
 
-async function evaluer(p,zone){
-  // Part « ville » de 0 (campagne) à 1 (ville), pour éviter une bascule brutale en mode Auto
-  let ville=zone==='ville'?1:0;
-  if(zone==='auto')ville=borne((new Set((await antennes(p,2)).map(a=>a.site)).size-2)/12);
-  const rayon=ville<1?12:3, proches=await antennes(p,rayon);
+// Meilleur signal par bande et par site, pour chaque opérateur ; ville va de 0 (campagne) à 1
+function signaux(proches,ville){
   const sig={};
   for(const a of proches){
     const [enVille,enCampagne]=PORTEES[a.b], portee=enCampagne+(enVille-enCampagne)*ville;
@@ -268,15 +289,32 @@ async function evaluer(p,zone){
       const e=Math.min(...a.az.map(z=>Math.abs((((a.cap-z+180)%360)+360)%360-180)));
       s*=Math.max(.3,Math.cos(rad(Math.min(e,90)*.8)));
     }
-    const o=sig[a.op]??={bandes:{},sites:{}};
+    const o=sig[a.op]??={bandes:{},sites:{},g5:0};
     o.bandes[a.b]=Math.max(o.bandes[a.b]||0,s);o.sites[a.site]=Math.max(o.sites[a.site]||0,s);
+    if(a.techno==='5G')o.g5=Math.max(o.g5,s);
   }
+  return sig;
+}
+const debitDe=o=>Math.min(1,Object.entries(o.bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/DEBIT_MAX);
+// Part « ville » selon le nombre de sites à moins de 2 km
+const partVille=proches=>borne((new Set(proches.map(a=>a.site)).size-2)/12);
+
+const borne=x=>Math.min(1,Math.max(0,x));
+// Somme des poids de DEBIT de 700 à 3500 MHz : toutes les bandes proches valent 1
+const DEBIT_MAX=14.5;
+
+async function evaluer(p,zone){
+  // Part « ville » de 0 (campagne) à 1 (ville), pour éviter une bascule brutale en mode Auto
+  let ville=zone==='ville'?1:0;
+  if(zone==='auto')ville=partVille(await antennes(p,2));
+  const rayon=ville<1?12:3, proches=await antennes(p,rayon);
+  const sig=signaux(proches,ville);
   // Densité : total des signaux par site, rapporté à l'opérateur le mieux équipé ici
   const somme=o=>Object.values(o.sites).reduce((t,s)=>t+s,0), maxi=Math.max(0,...Object.values(sig).map(somme));
   const res={};
   for(const [op,o] of Object.entries(sig)){
     const couv=Math.max(...Object.values(o.bandes));
-    const deb=Math.min(1,Object.entries(o.bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/DEBIT_MAX);
+    const deb=debitDe(o);
     const densite=maxi?somme(o)/maxi:0;
     const miennes=proches.filter(a=>a.op===op);
     const plusProche=test=>miennes.filter(test).reduce((m,a)=>Math.min(m,a.d),Infinity);
@@ -364,6 +402,104 @@ function afficher(tous,erreurs){
         }).join('')+'</div>';
     }).join('');
 }
+
+// Points régulièrement espacés le long du tracé ([lon,lat]) ; 250 au plus
+function echantillons(trace){
+  const km=(a,b)=>Math.hypot((b[1]-a[1])*111.2,(b[0]-a[0])*111.2*Math.cos(rad(a[1])));
+  const long=trace.slice(1).reduce((t,q,i)=>t+km(trace[i],q),0);
+  const pas=Math.max(.5,long/249), points=[{lon:trace[0][0],lat:trace[0][1],km:0}];
+  let fait=0, suivant=pas;
+  for(let i=1;i<trace.length;i++){
+    const a=trace[i-1], b=trace[i], d=km(a,b);
+    while(d&&suivant<=fait+d){const f=(suivant-fait)/d;points.push({lon:a[0]+(b[0]-a[0])*f,lat:a[1]+(b[1]-a[1])*f,km:suivant});suivant+=pas;}
+    fait+=d;
+  }
+  const [lon,lat]=trace[trace.length-1];
+  if(long-points[points.length-1].km>pas/4)points.push({lon,lat,km:long});
+  return points;
+}
+
+// 2 : bonne couverture, 1 : moyenne, 0 : faible ou absente
+const niveau=c=>c>=.9?2:c>=SEUIL/100?1:0;
+
+async function evaluerTrajet(points,suivre=()=>true){
+  const parPoint=[];
+  for(const [i,p] of points.entries()){
+    // Rend la main au navigateur et permet d'abandonner un calcul devenu inutile
+    if(i%10===9){await new Promise(r=>setTimeout(r));if(!suivre(Math.round(100*i/points.length)))return [];}
+    // Les tuiles déjà lues ne sont pas redemandées
+    const ville=partVille(await antennes(p,2));
+    parPoint.push(signaux(await antennes(p,ville<1?12:3),ville));
+  }
+  const ops=[...new Set(parPoint.flatMap(Object.keys))];
+  return ops.map(op=>{
+    const suite=parPoint.map(sig=>{const o=sig[op];return o?{couv:Math.max(...Object.values(o.bandes)),deb:debitDe(o),g5:o.g5}:{couv:0,deb:0,g5:0};});
+    const part=test=>Math.round(100*suite.filter(test).length/suite.length);
+    const faibles=[];
+    suite.forEach((x,i)=>{
+      if(niveau(x.couv))return;
+      const dernier=faibles[faibles.length-1];
+      if(dernier&&dernier.fin===i-1)dernier.fin=i;else faibles.push({debut:i,fin:i});
+    });
+    return {op,niveaux:suite.map(x=>niveau(x.couv)),bonne:part(x=>niveau(x.couv)===2),faible:part(x=>!niveau(x.couv)),
+      g5:part(x=>x.g5>=SEUIL/100),note:100*suite.reduce((t,x)=>t+.7*x.couv+.3*x.deb,0)/suite.length,
+      passages:faibles.sort((a,b)=>(b.fin-b.debut)-(a.fin-a.debut)).slice(0,3).sort((a,b)=>a.debut-b.debut)
+        .map(f=>[Math.round(points[f.debut].km),Math.round(points[f.fin].km)])};
+  }).sort((a,b)=>b.note-a.note);
+}
+
+// Bande du trajet : couleur de l'opérateur, plus pâle si moyen, hachures si faible
+function frise(niveaux){
+  const n=niveaux.length, blocs=[];
+  niveaux.forEach((v,i)=>{const d=blocs[blocs.length-1];if(d&&d.v===v)d.l++;else blocs.push({v,l:1});});
+  return `<div class="frise" aria-hidden="true">${blocs.map(b=>`<i class="n${b.v}" style="width:${(100*b.l/n).toFixed(2)}%"></i>`).join('')}</div>`;
+}
+
+function afficherTrajet(depart,arrivee,route,tri){
+  const duree=Math.round(route.duration/60), h=Math.floor(duree/60);
+  $('vide').hidden=true;
+  $('out-trajet').innerHTML=`<h2>Sur le trajet</h2><div class="carte"><h3>${esc(depart.label)} → ${esc(arrivee.label)}</h3>`+
+    `<p class="mu">En voiture : ${Math.round(route.distance/1000)} km, ${h?h+' h ':''}${duree%60} min</p>`+
+    tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux)}`+
+      `<div>Bonne couverture : <strong>${r.bonne} %</strong> du trajet · faible : ${r.faible} % · 5G : ${r.g5} %</div>`+
+      (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
+    '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible. Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p></div>';
+}
+
+let tourTrajet=0;
+const direTrajet=(texte,classeEtat='')=>{$('etat-trajet').textContent=texte;$('etat-trajet').className=classeEtat;};
+function effacerTrajet(){tourTrajet++;$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');$('vide').hidden=!!$('out').childElementCount;}
+const bouts=['depart','arrivee'].map(nom=>{
+  const champ=$(nom), bout={champ,pos:null};
+  bout.fermer=suggestions(champ,$('sugg-'+nom),()=>{bout.pos=null;effacerTrajet();},p=>{bout.pos=p;champ.value=p.label;effacerTrajet();});
+  return bout;
+});
+$('form-trajet').onsubmit=async e=>{
+  e.preventDefault();
+  bouts.forEach(b=>b.fermer());effacerTrajet();const moi=tourTrajet;
+  const erreur=texte=>{direTrajet(texte,'erreur');$('etat-trajet').scrollIntoView({block:'nearest'});};
+  if(bouts.some(b=>!b.champ.value.trim())){erreur('Saisissez un départ et une arrivée.');return;}
+  $('go-trajet').disabled=true;direTrajet('Calcul du trajet…','charge');
+  try{
+    try{await json('data/meta.json');}
+    catch{tuiles.clear();throw Error('les données des antennes sont momentanément indisponibles. Réessayez dans quelques minutes.');}
+    const [depart,arrivee]=await Promise.all(bouts.map(b=>b.pos||geocoder(b.champ.value.trim())));
+    const route=await json('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&geometryFormat=geojson&getSteps=false'+
+      `&start=${depart.lon},${depart.lat}&end=${arrivee.lon},${arrivee.lat}`);
+    const tri=await evaluerTrajet(echantillons(route.geometry.coordinates),pourcent=>{
+      if(moi!==tourTrajet)return false;
+      direTrajet('Calcul du trajet… '+pourcent+' %','charge');return true;
+    });
+    if(moi!==tourTrajet)return;
+    if(!tri.length)throw Error('Aucune antenne trouvée le long de ce trajet.');
+    afficherTrajet(depart,arrivee,route,tri);direTrajet('');
+    $('etat-trajet').innerHTML='<span class="lecteur">Résultats du trajet affichés.</span>';
+    if(matchMedia('(max-width:899px)').matches)$('out-trajet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  }catch(err){
+    if(moi===tourTrajet)erreur('Échec : '+(err instanceof TypeError||err.name==='TimeoutError'?'service injoignable, réessayez':err.message));
+  }
+  if(moi===tourTrajet)$('go-trajet').disabled=false;
+};
 
 $('form').onsubmit=async e=>{
   e.preventDefault();

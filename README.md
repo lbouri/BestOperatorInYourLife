@@ -18,6 +18,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Classement général et meilleur opérateur pour chaque lieu.
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
 - Débits mesurés par l'Arcep à proximité.
+- Comparaison le long d'un trajet en voiture (itinéraire IGN).
 - Marques (MVNO et marques économiques) utilisant chaque réseau.
 - Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
 - Adapté au téléphone, à la tablette et à l'ordinateur.
