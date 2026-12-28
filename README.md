@@ -5,7 +5,7 @@
 <p align="center"><strong>Quel opérateur mobile chez moi, au travail et ailleurs ?</strong><br>
 Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANFR.</p>
 
-<p align="center"><a href="https://lbouri.github.io/BestOperatorInYourLife/">Ouvrir le site</a></p>
+<p align="center">🌐 <a href="https://lbouri.github.io/BestOperatorInYourLife/"><strong>lbouri.github.io/BestOperatorInYourLife</strong></a></p>
 
 ![Aperçu du site sur ordinateur, avec des données fictives](docs/apercu.png)
 
