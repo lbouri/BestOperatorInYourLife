@@ -21,9 +21,11 @@ const nomOp=o=>esc(NOMS[o]||o);
 // Logo officiel s'il est déposé dans logos/, sinon une simple initiale
 const FICHIERS={'ORANGE':'orange','SFR':'sfr','BOUYGUES TELECOM':'bouygues','FREE MOBILE':'free'};
 let logos=[];
+// Deux lettres quand l'initiale se confondrait avec celle d'un autre opérateur
+const SIGLES={'OUTREMER TELECOM':'OT'};
 function badge(o){
   const f=logos.find(n=>n.split('.')[0].toLowerCase()===FICHIERS[o]);
-  return f?`<img class="badge" src="logos/${esc(f)}" alt="">`:`<span class="badge" aria-hidden="true">${esc((NOMS[o]||o)[0])}</span>`;
+  return f?`<img class="badge" src="logos/${esc(f)}" alt="">`:`<span class="badge" aria-hidden="true">${esc(SIGLES[o]||(NOMS[o]||o)[0])}</span>`;
 }
 const classe=o=>FICHIERS[o]||'';
 const nomLogo=o=>`<span class="nom ${classe(o)}">${badge(o)}${nomOp(o)}</span>`;

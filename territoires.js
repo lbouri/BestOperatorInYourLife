@@ -90,7 +90,8 @@ async function communes(){
   const un=x=>Math.round(10*x)/10;
   const finis=[...territoires.values()].filter(t=>t.hab&&Object.keys(t.ops).length).map(t=>({...t,
     ops:Object.fromEntries(Object.entries(t.ops).map(([op,s])=>{
-      const part=x=>un(100*x/t.hab);
+      // L'arrondi ne doit pas ramener à 0 ou 100 % une part qui ne l'est pas
+      const part=x=>x>0&&x<t.hab?Math.min(99.9,Math.max(.1,un(100*x/t.hab))):un(100*x/t.hab);
       return [op,{note:un(s.note/t.hab),bonne:part(s.bonne),faible:part(t.hab-s.bonne-s.moyenne),g5:part(s.g5),mal:s.mal}];
     }))}));
   const date=new Date().toISOString().slice(0,10);
