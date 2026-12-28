@@ -22,6 +22,13 @@ body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.ch
 @keyframes emet-vite{0%,100%{opacity:1}50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.onde,body:has(.charge) .onde{animation:none}}
 h1{text-wrap:balance;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
+/* Téléphone : titre sur une seule ligne, dimensionné selon l'écran ; le bouton de thème passe à côté du sous-titre */
+@media(max-width:599px){
+  header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo titre titre" "logo texte theme";gap:4px 10px}
+  header>div{display:contents}header p{grid-area:texte;margin:0;font-size:.9rem}
+  h1{grid-area:titre;white-space:nowrap;font-size:min(calc((100vw - 82px) / 14),2rem)}
+  .logo{grid-area:logo;width:40px;height:40px}#theme{grid-area:theme;margin:0;align-self:center}
+}
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats>div>h2:first-child{margin-top:0}}
