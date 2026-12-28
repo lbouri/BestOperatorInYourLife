@@ -63,6 +63,7 @@ python3 -m http.server -d site
 | `index.html` | Page, style et calcul |
 | `build.py` | Préparation des données |
 | `.github/workflows/pages.yml` | Publication sur GitHub Pages |
+| `confidentialite.html` | Page sur les données et la vie privée |
 | `logo.svg` | Logo |
 | `logos/` | Facultatif : logos officiels `orange`, `sfr`, `bouygues`, `free` (.svg, .png ou .webp) |
 

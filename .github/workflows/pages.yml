@@ -27,7 +27,7 @@ jobs:
           done
           test -f mesures.csv || echo "::warning::Mesures Arcep indisponibles, publication sans elles"
       - run: python3 build.py antennes.csv mesures.csv
-      - run: cp index.html site/
+      - run: cp index.html confidentialite.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

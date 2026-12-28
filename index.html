@@ -9,8 +9,8 @@
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark';}catch{}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22BestOperatorInYourLife%22%3E%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%232456d6%22/%3E%20%20%3Cpath%20d%3D%22M14%2034%2032%2020l18%2014v16a2%202%200%200%201-2%202H16a2%202%200%200%201-2-2z%22%20fill%3D%22%23fff%22/%3E%20%20%3Cg%20fill%3D%22%232456d6%22%3E%3Crect%20x%3D%2222%22%20y%3D%2242%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2229.500%22%20y%3D%2237%22%20width%3D%225%22%20height%3D%2211%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2232%22%20width%3D%225%22%20height%3D%2216%22%20rx%3D%221%22/%3E%3C/g%3E%20%20%3Cpath%20d%3D%22M22%2015a15%2015%200%200%201%2020%200M27%2020a8%208%200%200%201%2010%200%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.85%22%20transform%3D%22translate%280%20-4%29%22/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light;--bg:#fff;--card:#fff;--fg:#171b24;--mu:#586071;--bd:#dde1ea;--ac:#2456d6;--on:#fff;--champ:#8a93a6;--doux:#e9eefc;--ombre:0 1px 2px #1018280d,0 8px 24px #1018280f}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--card:#181c25;--fg:#e9ebf2;--mu:#a4acbd;--bd:#2c3341;--ac:#86a8ff;--on:#0b1020;--champ:#626d84;--doux:#202a45;--ombre:none}
+:root{color-scheme:light;--bg:#fff;--card:#fff;--fg:#171b24;--mu:#586071;--bd:#dde1ea;--ac:#2456d6;--on:#fff;--champ:#8a93a6;--doux:#e9eefc;--ombre:0 1px 2px #1018280d,0 8px 24px #1018280f;--orange:#ff7900;--sfr:#d6001c;--bouygues:#0095d9;--free:#2b2d33;--sur-free:#fff;--err:#b42318;--fond-err:#fdecea}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--card:#181c25;--fg:#e9ebf2;--mu:#a4acbd;--bd:#2c3341;--ac:#86a8ff;--on:#0b1020;--champ:#626d84;--doux:#202a45;--ombre:none;--free:#d5d8e0;--sur-free:#111;--err:#ff9b8f;--fond-err:#3a1d1b}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 .page{max-width:1080px;margin:auto;padding:16px}
@@ -42,15 +42,20 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .alerte{border-color:#c77700}
 .verdict{font-size:1.15rem;margin:0 0 14px}
 .ligne{display:flex;justify-content:space-between;gap:8px}
-.barre{height:10px;border-radius:5px;background:var(--doux);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--ac);border-radius:5px}
+.barre{height:10px;border-radius:5px;background:var(--bd);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--op,var(--ac));border-radius:5px}
+.orange{--op:var(--orange);--sur:#111}.sfr{--op:var(--sfr);--sur:#fff}.bouygues{--op:var(--bouygues);--sur:#111}.free{--op:var(--free);--sur:var(--sur-free)}
 .op{border-top:1px solid var(--bd);padding:10px 0 2px}
 .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.puces span{background:var(--doux);border-radius:99px;padding:2px 10px;font-size:.82rem}
 .indispensable{order:1;flex-direction:row!important;align-items:center;gap:8px!important;flex-basis:100%;min-height:44px;font-size:.9rem!important}
 .indispensable input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ac)}
 .nom{display:inline-flex;align-items:center;gap:8px}
-.badge{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;border-radius:8px;background:var(--doux);font-size:.75rem;font-weight:700;object-fit:contain}
-.faible{color:#b42318;font-size:.85rem;margin:-8px 0 12px}:root[data-theme=dark] .faible{color:#ff9b8f}
-.marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}
+.badge{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;border-radius:8px;background:var(--op,var(--doux));color:var(--sur,var(--fg));font-size:.8rem;font-weight:700}
+img.badge{background:#fff;object-fit:contain;padding:2px}
+.faible{color:var(--err);font-size:.85rem;margin:-8px 0 12px}
+.marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}.marques summary{cursor:pointer;padding:4px 0}
+.titre{flex-basis:100%;line-height:1.2}
+footer a{color:var(--ac)}
+#etat.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
 footer{margin-top:24px}
 </style>
 </head>
@@ -91,6 +96,7 @@ footer{margin-top:24px}
 <p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
+<p>Noms, couleurs et logos appartiennent aux opérateurs. Ce site n’est lié à aucun d’eux. <a href="confidentialite.html">Confidentialité et données</a></p>
 </footer>
 </div>
 <script>
@@ -120,17 +126,19 @@ function memoriser(){
   try{localStorage.setItem(CLE,JSON.stringify(lire().map(({el,...l})=>l)));}catch{}
 }
 
+const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs'};
 let numero=0;
 function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}={}){
   const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
-  d.innerHTML=`<div class="champ"><input class="adr" placeholder="Adresse (${esc(nom)})" aria-label="Adresse ${esc(nom)}"
+  d.innerHTML=`<strong class="titre">${esc(TITRES[nom]||'Autre lieu')}</strong>
+  <div class="champ"><input class="adr" placeholder="Adresse (${esc(nom)})" aria-label="Adresse ${esc(nom)}"
       autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list">
     <ul class="sugg" id="${id}" role="listbox" hidden></ul></div>
   <button type="button" class="icone ici" aria-label="Utiliser ma position" title="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <span class="saut"></span>
   <label>Priorité<input class="poids" type="number" min="1" max="10" required></label>
   <label>Zone<select><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
-  <label class="indispensable"><input type="checkbox" class="requis">Lieu indispensable</label>
+  <label class="indispensable"><input type="checkbox" class="requis">Indispensable : écarter les réseaux faibles ici</label>
   <button type="button" class="icone retirer" aria-label="Retirer ce lieu" title="Retirer ce lieu">×</button>`;
   const champ=d.querySelector('.adr'), liste=d.querySelector('.sugg');
   champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('select').value=zone;d.querySelector('.requis').checked=requis;
@@ -191,10 +199,10 @@ $('theme').onclick=()=>{
   try{localStorage.setItem('theme',sombre?'dark':'light');}catch{}
 };
 $('add').onclick=()=>{ajouter();memoriser();};
-const dire=(texte,charge=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':'';};
+const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
 const vider=()=>{$('out').textContent='';$('vide').hidden=false;};
 // Message d'erreur : on le fait aussi défiler à l'écran
-const signaler=texte=>{dire(texte);$('etat').scrollIntoView({block:'nearest'});};
+const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
 let tache=0;
 const annuler=()=>{tache++;$('go').disabled=false;};
 const perimer=()=>{
@@ -314,7 +322,8 @@ function badge(o){
   const f=logos.find(n=>n.split('.')[0].toLowerCase()===FICHIERS[o]);
   return f?`<img class="badge" src="logos/${esc(f)}" alt="">`:`<span class="badge" aria-hidden="true">${esc((NOMS[o]||o)[0])}</span>`;
 }
-const nomLogo=o=>`<span class="nom">${badge(o)}${nomOp(o)}</span>`;
+const classe=o=>FICHIERS[o]||'';
+const nomLogo=o=>`<span class="nom ${classe(o)}">${badge(o)}${nomOp(o)}</span>`;
 // Sous cet indice de couverture, un opérateur est jugé insuffisant pour un lieu indispensable
 const SEUIL=60;
 // Moins de 3 points d'écart : trop proche pour désigner un seul opérateur
@@ -339,9 +348,9 @@ function afficher(tous,erreurs){
   $('vide').hidden=true;
   $('out').innerHTML=(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
     `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
-    tri.map(([o,s],i)=>`<div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
+    tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
       (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
-      `<p class="marques">Marques sur ce réseau : ${esc(MARQUES[o]||'non renseigné')}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</p>`).join('')+
+      `<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o]||'non renseigné')}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details></div>`).join('')+
     '</div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
@@ -350,7 +359,7 @@ function afficher(tous,erreurs){
           const r=l.res[o];
           if(!r)return `<div class="op"><strong>${nomLogo(o)}</strong><div class="mu">Aucune antenne 4G ou 5G retenue</div></div>`;
           return `<div class="op"><strong>${nomLogo(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)} · ${r.sites} site${r.sites>1?'s':''} proche${r.sites>1?'s':''}</div>`+
-            (r.mesure?`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`:'')+
+            (!r.mesure?'<div class="mu">Pas de mesure de débit Arcep à proximité</div>':`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`)+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
         }).join('')+'</div>';
     }).join('');
@@ -366,6 +375,9 @@ $('form').onsubmit=async e=>{
   $('go').disabled=true;
   dire('Calcul en cours…',true);
   try{
+    // Sans les données, ne pas annoncer « aucune antenne »
+    try{await json('data/meta.json');}
+    catch{tuiles.clear();throw Error('les données des antennes sont momentanément indisponibles. Réessayez dans quelques minutes.');}
     // Les lieux sont calculés en parallèle ; une adresse en échec n'arrête pas les autres
     const essais=await Promise.allSettled(saisis.map(async l=>{
       try{
