@@ -16,6 +16,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-
 .page{max-width:1080px;margin:auto;padding:16px}
 header{display:flex;gap:14px;align-items:center;margin:8px 0 20px}#theme{margin-left:auto;align-self:flex-start}
 #theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:52px;height:52px;flex:none}
+.onde{opacity:.85;animation:emet 1.8s ease-in-out 3}.onde.loin{animation-delay:.3s}
+body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.charge) .onde.loin{animation-delay:.2s}
+@keyframes emet{0%,100%{opacity:.85}35%{opacity:.15}60%{opacity:1}}
+@keyframes emet-vite{0%,100%{opacity:1}50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.onde,body:has(.charge) .onde{animation:none}}
 h1{font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
@@ -61,6 +66,20 @@ footer a{color:var(--ac)}
 .frise{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bd);margin:6px 0}
 .frise i{display:block;height:100%;background:var(--op,var(--ac))}.frise .n1{opacity:.45}
 .frise .n0{background:repeating-linear-gradient(45deg,var(--err) 0 3px,transparent 3px 6px)}
+.lignes-train{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#train summary{cursor:pointer;font-weight:600;min-height:32px}#train label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}#train p{margin:0}#train select{width:100%}
+@media(min-width:1100px){
+  .page{max-width:1280px}
+  .rangs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .rangs>div{border:1px solid var(--bd);border-top:4px solid var(--op,var(--ac));border-radius:12px;padding:12px}
+  .rangs .ligne{flex-direction:column}.rangs .ligne>strong{font-size:1.6rem}.rangs .barre{margin-bottom:8px}.rangs .faible,.rangs .marques{margin:0}
+  .rangs .ligne>.nom{align-self:stretch;min-height:56px}
+  .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  .vide ol{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+}
+@media(min-width:900px) and (pointer:fine){
+  .lieu{padding:10px 14px;gap:6px 8px}.lieu input,.lieu select,.lieu button{min-height:38px;padding-block:4px}.indispensable{min-height:28px!important}
+}
 footer{margin-top:24px}
 </style>
 </head>
@@ -71,7 +90,7 @@ footer{margin-top:24px}
   <rect width="64" height="64" rx="15" fill="#2456d6"/>
   <path d="M14 34 32 20l18 14v16a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#fff"/>
   <g fill="#2456d6"><rect x="22" y="42" width="5" height="6" rx="1"/><rect x="29.500" y="37" width="5" height="11" rx="1"/><rect x="37" y="32" width="5" height="16" rx="1"/></g>
-  <path d="M22 15a15 15 0 0 1 20 0M27 20a8 8 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85" transform="translate(0 -4)"/>
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g>
 </svg>
 <div><h1>Quel opérateur chez moi ?</h1>
 <p>Comparez les réseaux mobiles là où vous vivez vraiment.</p></div>
@@ -98,12 +117,19 @@ footer{margin-top:24px}
 <button type="submit" id="go-trajet">Comparer sur ce trajet</button>
 <p id="etat-trajet" role="status"></p>
 </form></details>
+<details class="carte" id="train"><summary>Comparer sur une ligne de train</summary>
+<div class="lignes-train">
+<label>Ville ou nom de ligne<input type="search" id="filtre-train" autocomplete="off" placeholder="ex. Rennes"></label>
+<label>Ligne<select id="ligne" disabled><option value="">Chargement…</option></select></label>
+<p id="etat-train" class="mu" role="status"></p>
+</div></details>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
 </section>
 <section id="resultats" aria-label="Résultats">
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
 <div id="out"></div>
 <div id="out-trajet"></div>
+<div id="out-train"></div>
 </section>
 </main>
 <footer class="mu">
@@ -111,6 +137,7 @@ footer{margin-top:24px}
 <p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (60 %, meilleure antenne selon la distance, l’orientation et la fréquence), le débit (25 %, variété des bandes) et la densité (15 %, nombre de sites comparé au mieux équipé). Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
+<p>En train, les chiffres sont des mesures de l’Arcep à bord, pas une estimation.</p>
 <p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
@@ -223,7 +250,8 @@ $('theme').onclick=()=>{
 };
 $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
-const vider=()=>{$('out').textContent='';$('vide').hidden=!!$('out-trajet').childElementCount;};
+const majVide=()=>{$('vide').hidden=['out','out-trajet','out-train'].some(id=>$(id).childElementCount);};
+const vider=()=>{$('out').textContent='';majVide();};
 // Message d'erreur : on le fait aussi défiler à l'écran
 const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
 let tache=0;
@@ -232,7 +260,7 @@ const perimer=()=>{
   if(!$('go').disabled&&!$('out').childElementCount)return;
   annuler();dire('Vos lieux ont changé : relancez la comparaison.');
 };
-$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();bouts.forEach(b=>{b.champ.value='';b.pos=null;});effacerTrajet();vider();dire('');};
+$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();bouts.forEach(b=>{b.champ.value='';b.pos=null;});effacerTrajet();$('filtre-train').value='';if(lignes){lister();montrerLigne();}vider();dire('');};
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
@@ -386,20 +414,20 @@ function afficher(tous,erreurs){
   $('vide').hidden=true;
   $('out').innerHTML=(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
     `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
-    tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
+    '<div class="rangs">'+tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
       (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
       `<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o]||'non renseigné')}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details></div>`).join('')+
-    '</div><h2>Détail par lieu</h2>'+
+    '</div></div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
-      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone} · rayon ${l.rayon} km</p>`+
+      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone} · rayon ${l.rayon} km</p><div class="ops">`+
         tri.map(([o])=>{
           const r=l.res[o];
           if(!r)return `<div class="op"><strong>${nomLogo(o)}</strong><div class="mu">Aucune antenne 4G ou 5G retenue</div></div>`;
           return `<div class="op"><strong>${nomLogo(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)} · ${r.sites} site${r.sites>1?'s':''} proche${r.sites>1?'s':''}</div>`+
             (!r.mesure?'<div class="mu">Pas de mesure de débit Arcep à proximité</div>':`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`)+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
-        }).join('')+'</div>';
+        }).join('')+'</div></div>';
     }).join('');
 }
 
@@ -468,7 +496,7 @@ function afficherTrajet(depart,arrivee,route,tri){
 
 let tourTrajet=0;
 const direTrajet=(texte,classeEtat='')=>{$('etat-trajet').textContent=texte;$('etat-trajet').className=classeEtat;};
-function effacerTrajet(){tourTrajet++;$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');$('vide').hidden=!!$('out').childElementCount;}
+function effacerTrajet(){tourTrajet++;$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');majVide();}
 const bouts=['depart','arrivee'].map(nom=>{
   const champ=$(nom), bout={champ,pos:null};
   bout.fermer=suggestions(champ,$('sugg-'+nom),()=>{bout.pos=null;effacerTrajet();},p=>{bout.pos=p;champ.value=p.label;effacerTrajet();});
@@ -500,6 +528,43 @@ $('form-trajet').onsubmit=async e=>{
   }
   if(moi===tourTrajet)$('go-trajet').disabled=false;
 };
+
+const TYPES={tgv:'TGV',tgv_internationaux:'TGV internationaux',intercites_ter:'Intercités et TER',transiliens_rer:'RER et Transilien',metros:'Métro'};
+const simple=t=>t.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+let lignes;
+// La liste n'est téléchargée qu'à la première ouverture
+$('train').addEventListener('toggle',async()=>{
+  if(!$('train').open||lignes)return;
+  try{
+    lignes=await json('data/trains.json');
+    if(!lignes.length)throw Error('vide');
+    $('etat-train').textContent='';$('ligne').disabled=false;lister();
+  }catch{lignes=null;$('ligne').innerHTML='<option value="">Indisponible</option>';$('etat-train').textContent='Les mesures en train sont indisponibles pour le moment.';}
+});
+function lister(){
+  const mots=simple($('filtre-train').value).split(/\s+/).filter(Boolean);
+  const gardees=lignes.map((l,i)=>[l,i]).filter(([l])=>mots.every(m=>simple(TYPES[l.type]+' '+l.nom).includes(m)));
+  $('ligne').innerHTML=`<option value="">${gardees.length?'Choisissez parmi '+gardees.length+' ligne'+(gardees.length>1?'s':''):'Aucune ligne trouvée'}</option>`+
+    Object.entries(TYPES).map(([type,titre])=>{
+      const liste=gardees.filter(([l])=>l.type===type);
+      return liste.length?`<optgroup label="${titre}">${liste.map(([l,i])=>`<option value="${i}">${esc(l.nom)}</option>`).join('')}</optgroup>`:'';
+    }).join('');
+}
+// Sous 20 tests, un pourcentage ne veut pas dire grand-chose
+const MINIMUM=20;
+function montrerLigne(){
+  const l=lignes?.[$('ligne').value===''?-1:+$('ligne').value];
+  if(!l){$('out-train').textContent='';majVide();return;}
+  const fiable=o=>o[1]>=MINIMUM, tri=Object.entries(l.ops).sort((a,b)=>fiable(b[1])-fiable(a[1])||(b[1][0]??-1)-(a[1][0]??-1)||(b[1][2]??-1)-(a[1][2]??-1));
+  $('out-train').innerHTML=`<h2>En train</h2><div class="carte"><h3>${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]} · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
+    tri.map(([op,[pct,n,debit]],i)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${n>=MINIMUM?pct+' %':'–'}</strong></div>`+
+      `<div class="barre" aria-hidden="true"><i style="width:${n>=MINIMUM?pct:0}%"></i></div><p class="marques">${n>=MINIMUM?n+' tests':'Trop peu de tests ('+n+')'}${debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'}</p></div>`).join('')+
+    '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.</p></div>';
+  majVide();
+  if(matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+$('filtre-train').oninput=()=>{if(lignes){lister();montrerLigne();}};
+$('ligne').onchange=montrerLigne;
 
 $('form').onsubmit=async e=>{
   e.preventDefault();

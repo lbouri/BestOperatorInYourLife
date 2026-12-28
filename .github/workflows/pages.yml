@@ -21,12 +21,14 @@ jobs:
       - name: Télécharger les mesures de qualité Arcep
         run: |
           base=https://data.arcep.fr/mobile/mesures_qualite_arcep/last/Metropole
-          for annee in "$(date +%Y)" "$(($(date +%Y)-1))"; do
-            curl -fL --retry 3 -o mesures.csv "$base/${annee}_QoS_Metropole_data_habitations.csv" && break
-            rm -f mesures.csv
+          for genre in habitations transports; do
+            for annee in "$(date +%Y)" "$(($(date +%Y)-1))"; do
+              curl -fL --retry 3 -o "$genre.csv" "$base/${annee}_QoS_Metropole_data_${genre}.csv" && break
+              rm -f "$genre.csv"
+            done
+            test -f "$genre.csv" || echo "::warning::Mesures Arcep ($genre) indisponibles, publication sans elles"
           done
-          test -f mesures.csv || echo "::warning::Mesures Arcep indisponibles, publication sans elles"
-      - run: python3 build.py antennes.csv mesures.csv
+      - run: python3 build.py antennes.csv habitations.csv transports.csv
       - run: cp index.html confidentialite.html site/
       - uses: actions/upload-pages-artifact@v3
         with:

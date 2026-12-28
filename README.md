@@ -19,6 +19,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
 - Débits mesurés par l'Arcep à proximité.
 - Comparaison le long d'un trajet en voiture (itinéraire IGN).
+- Comparaison par ligne de train, d'après les mesures de l'Arcep à bord.
 - Marques (MVNO et marques économiques) utilisant chaque réseau.
 - Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
 - Adapté au téléphone, à la tablette et à l'ordinateur.
@@ -45,7 +46,7 @@ Seules les tuiles qui couvrent le rayon de recherche sont téléchargées.
 Il faut Python 3 et l'export CSV de l'ANFR (l'adresse de téléchargement figure dans `.github/workflows/pages.yml`).
 
 ```sh
-python3 build.py antennes.csv mesures.csv   # mesures facultatives ; MIN_LIGNES=1 pour un essai
+python3 build.py antennes.csv habitations.csv transports.csv   # mesures Arcep facultatives ; MIN_LIGNES=1 pour un essai
 cp index.html site/
 python3 -m http.server -d site
 ```
