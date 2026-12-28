@@ -7,83 +7,111 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 
 <p align="center">🌐 <a href="https://lbouri.github.io/BestOperatorInYourLife/"><strong>lbouri.github.io/BestOperatorInYourLife</strong></a></p>
 
-![Aperçu du site sur ordinateur, avec des données fictives](docs/apercu.png)
+<p align="center">
+  <img src="docs/lieux.gif" width="300" alt="Saisie d'une adresse, classement des opérateurs, forfaits selon le budget et carte des antennes">
+  <img src="docs/trajet.gif" width="300" alt="Couverture de chaque opérateur le long d'un trajet en voiture">
+</p>
 
-<p align="center"><sub>Aperçu avec des données et des opérateurs fictifs.</sub></p>
+<p align="center"><sub>Captures du site en ligne le 28 décembre 2026 : Rennes, puis le trajet Rennes → Laval → Le Mans.</sub></p>
 
 ## Fonctionnalités
 
-- Plusieurs lieux, chacun avec sa priorité (1 à 10).
-- Curseurs pour donner plus de poids à la couverture, au débit ou à la densité : vos lieux, les trajets en voiture et les territoires.
-- Suggestions d'adresses ou position de l'appareil.
-- Classement général et meilleur opérateur pour chaque lieu.
-- Lieux « indispensables » qui écartent les opérateurs trop faibles.
-- Débits mesurés par l'Arcep à proximité.
-- Comparaison le long d'un trajet en voiture, avec jusqu'à 8 étapes et une carte (itinéraire et fond de carte IGN, affichage avec [Leaflet](leaflet/LICENSE)).
-- Sous les résultats : le forfait qui donne le meilleur réseau pour votre budget, et un lien pour partager le résultat.
-- Sous chaque lieu : la carte des antennes autour, par opérateur, et celles mises en service depuis un mois.
-- Guide pour changer d'opérateur en gardant son numéro (`changer.html`).
-- Installable sur l'écran d'accueil (`manifest.webmanifest`).
-- Comparaison en train, sur une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
-- Comparaison par département, région ou intercommunalité, calculée commune par commune à la publication (`territoires.js`).
-- Page d’accueil avec le classement en France métropolitaine et par région ; le comparateur est sur `comparer.html`.
-- Page des forfaits mobiles (`forfaits.html`) en trois catégories, premium, éco et low cost ; les prix sont saisis à la main dans `forfaits.json`, avec la date et la source de chaque relevé.
-- Marques (MVNO et marques économiques) utilisant chaque réseau.
-- Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
-- Adapté au téléphone, à la tablette et à l'ordinateur.
-- Thème clair par défaut, thème sombre au choix (bouton en haut à droite).
+**Quatre façons de comparer**
+
+- **Mes lieux** : maison, travail, loisirs… chacun avec sa priorité de 1 à 10, et « indispensable » pour écarter les réseaux trop faibles.
+- **En voiture** : couverture le long du trajet, jusqu'à 8 étapes, sur une carte.
+- **En train** : une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
+- **Territoire** : département, région ou intercommunalité.
+
+**Comprendre le résultat**
+
+- Classement général et détail par lieu : distance des antennes 4G, 5G et 5G 3,5 GHz, débits mesurés par l'Arcep à proximité.
+- Curseurs pour favoriser la couverture, le débit ou la densité (lieux, voiture, territoires).
+- Carte des antennes autour d'un lieu, filtrable par opérateur, avec les nouveautés depuis un mois.
+- Forfait qui donne le meilleur réseau pour votre budget.
+- Lien pour partager un résultat.
+
+**Aussi**
+
+- Page d'accueil avec le classement en France métropolitaine et par région.
+- [Forfaits mobiles](https://lbouri.github.io/BestOperatorInYourLife/forfaits.html) en trois catégories (premium, éco, low cost) et marques présentes sur chaque réseau.
+- [Guide pour changer d'opérateur](https://lbouri.github.io/BestOperatorInYourLife/changer.html) en gardant son numéro.
+- Adapté au téléphone et à l'ordinateur, installable sur l'écran d'accueil, thème clair ou sombre.
 - Aucun compte, aucun serveur applicatif.
 
 ## Comment ça marche
 
 ```mermaid
 flowchart LR
-  A[Export CSV ANFR] -->|build.py, chaque lundi| B[Tuiles JSON de 0,1 degré]
-  M[Mesures de qualité Arcep] --> B
-  B --> C[index.html dans le navigateur]
-  D[Géocodage IGN] --> C
-  C --> E[Classement des opérateurs]
+  A[Antennes : ANFR] --> B[build.py, à chaque publication]
+  M[Mesures : Arcep] --> B
+  B --> T[Tuiles JSON de 0,1 degré]
+  T --> C[comparer.html dans le navigateur]
+  T --> R[territoires.js]
+  R --> P[France, régions et territoires]
+  I[IGN : adresses, itinéraires, cartes] --> C
 ```
 
-Seules la 4G et la 5G sont notées. Pour chaque lieu, la note réunit la couverture (60 % par défaut), le débit (25 %) et la densité de sites (15 %), réglables. En mode « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
+Le site est republié chaque lundi et à chaque modification de `main`. Le navigateur ne télécharge que les tuiles utiles à la recherche.
 
-Seules les tuiles qui couvrent le rayon de recherche sont téléchargées.
+Seules la 4G et la 5G sont notées. La note réunit la couverture (60 % par défaut), le débit (25 %) et la densité de sites (15 %). En zone « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
 
 ## Essayer en local
 
-Il faut Python 3 et l'export CSV de l'ANFR (l'adresse de téléchargement figure dans `.github/workflows/pages.yml`).
+Il faut Python 3 et l'export CSV des antennes de l'ANFR ; les adresses de téléchargement figurent dans [`pages.yml`](.github/workflows/pages.yml). Les deux fichiers de mesures de l'Arcep sont facultatifs.
 
 ```sh
-python3 build.py antennes.csv habitations.csv transports.csv   # mesures Arcep facultatives ; MIN_LIGNES=1 pour un essai
-cp index.html site/
+python3 build.py antennes.csv habitations.csv transports.csv
+node territoires.js   # facultatif (Node 18+) : chiffres de la France et des territoires
+cp index.html comparer.html forfaits.html changer.html confidentialite.html \
+   forfaits.json style.css calcul.js commun.js autour.js manifest.webmanifest site/
+cp -r leaflet icones site/
 python3 -m http.server -d site
 ```
+
+Puis ouvrir <http://localhost:8000>. Pour un essai avec un petit extrait, préfixer la première commande par `MIN_LIGNES=1`.
 
 ## Publier sa propre copie
 
 1. Créer un fork du dépôt.
-2. Onglet **Actions** : activer les workflows, puis le workflow « Publier le site ».
-3. **Settings → Pages → Source** : choisir **GitHub Actions** (et non « Deploy from a branch », qui publierait le site sans les données).
+2. Onglet **Actions** : activer les workflows.
+3. **Settings → Pages → Source** : choisir **GitHub Actions** (avec « Deploy from a branch », le site serait publié sans les données).
 4. **Actions → Publier le site → Run workflow**.
+5. Remplacer `lbouri.github.io/BestOperatorInYourLife` dans les balises `og:image` des pages, et le lien du dépôt dans `confidentialite.html`.
 
 ## Organisation
 
 | Fichier | Rôle |
 |---|---|
-| `index.html` | Page, style et calcul |
-| `build.py` | Préparation des données |
+| `index.html` | Page d'accueil : la France et les régions |
+| `comparer.html` | Comparateur : lieux, voiture, train, territoire |
+| `calcul.js` | Calcul de la note |
+| `commun.js` | Éléments communs : thème, classement, forfaits selon le budget |
+| `autour.js` | Carte des antennes et nouveautés |
+| `style.css` | Style commun des pages |
+| `forfaits.html`, `forfaits.json` | Forfaits ; les prix sont saisis à la main, avec leur date et leur source |
+| `changer.html` | Guide de changement d'opérateur |
+| `confidentialite.html` | Données et vie privée |
+| `build.py`, `territoires.js` | Préparation des données dans `site/` |
 | `.github/workflows/pages.yml` | Publication sur GitHub Pages |
-| `confidentialite.html` | Page sur les données et la vie privée |
-| `logo.svg` | Logo |
+| `manifest.webmanifest`, `icones/`, `logo.svg` | Installation, icônes et logo |
+| `leaflet/` | Bibliothèque de cartes ([licence](leaflet/LICENSE)) |
 | `logos/` | Facultatif : logos officiels `orange`, `sfr`, `bouygues`, `free` (.svg, .png ou .webp) |
 
 ## Limites
 
-L'estimation est indicative. Elle ignore le relief, les murs et la saturation du réseau. Le « débit » est un indice relatif, pas une vitesse mesurée.
+L'estimation est indicative. Elle ignore le relief, les murs, les tunnels et la saturation du réseau. Le « débit » noté est un indice relatif, pas une vitesse mesurée. Les prix des forfaits peuvent avoir changé depuis leur relevé.
 
 ## Vie privée
 
-Les lieux, le budget et le thème choisi sont mémorisés dans le navigateur. Les adresses saisies sont envoyées au service de géocodage de l'IGN. La position de l'appareil n'est demandée que sur clic et n'est pas envoyée à ce service ; les tuiles téléchargées indiquent toutefois à l'hébergeur la zone consultée.
+Pas de cookie, pas de publicité, pas de mesure d'audience.
+
+- Les lieux, les réglages, le budget et le thème restent dans le navigateur.
+- L'IGN reçoit les adresses saisies, les points d'un trajet et la zone des cartes affichées.
+- L'hébergeur (GitHub) voit l'adresse IP et la zone approximative des tuiles demandées.
+- Un lien de partage contient les lieux comparés.
+
+Le détail est sur la page [Confidentialité et données](https://lbouri.github.io/BestOperatorInYourLife/confidentialite.html).
 
 ## Crédits et licence
 
