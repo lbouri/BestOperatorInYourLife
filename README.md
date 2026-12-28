@@ -15,9 +15,15 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 <p align="center">🌐 <a href="https://lbouri.github.io/BestOperatorInYourLife/"><strong>Ouvrir le site</strong></a></p>
 
 <p align="center">
-  <img src="docs/lieux.gif" width="300" alt="Saisie d'une adresse, classement des opérateurs, forfaits selon le budget et carte des antennes">
-  <img src="docs/trajet.gif" width="300" alt="Couverture de chaque opérateur le long d'un trajet en voiture">
+  <img src="docs/lieux.gif" width="240" alt="Saisie d'une adresse, classement des opérateurs, forfaits selon le budget et carte des antennes">
 </p>
+
+<details>
+<summary>Voir aussi la comparaison sur un trajet en voiture</summary>
+<p align="center">
+  <img src="docs/trajet.gif" width="240" alt="Couverture de chaque opérateur le long d'un trajet en voiture">
+</p>
+</details>
 
 <p align="center"><sub>Captures du site en ligne le 28 décembre 2026 : Rennes, puis le trajet Rennes → Laval → Le Mans.</sub></p>
 
