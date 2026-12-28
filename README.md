@@ -16,6 +16,9 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Plusieurs lieux, chacun avec sa priorité (1 à 10).
 - Suggestions d'adresses ou position de l'appareil.
 - Classement général et meilleur opérateur pour chaque lieu.
+- Lieux « indispensables » qui écartent les opérateurs trop faibles.
+- Débits mesurés par l'Arcep à proximité.
+- Marques (MVNO et marques économiques) utilisant chaque réseau.
 - Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
 - Adapté au téléphone, à la tablette et à l'ordinateur.
 - Thème clair par défaut, thème sombre au choix (bouton en haut à droite).
@@ -26,12 +29,13 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 ```mermaid
 flowchart LR
   A[Export CSV ANFR] -->|build.py, chaque lundi| B[Tuiles JSON de 0,1 degré]
+  M[Mesures de qualité Arcep] --> B
   B --> C[index.html dans le navigateur]
   D[Géocodage IGN] --> C
   C --> E[Classement des opérateurs]
 ```
 
-Pour chaque lieu, chaque opérateur reçoit une note selon la distance, l'orientation et la fréquence de ses antennes : 70 % pour la couverture, 30 % pour le débit. La zone « Auto » est considérée comme une ville à partir de 8 sites à moins de 2 km. Le classement pondère les lieux par leur priorité.
+Seules la 4G et la 5G sont notées. Pour chaque lieu, la note réunit la couverture (60 %), le débit (25 %) et la densité de sites (15 %). En mode « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
 
 Seules les tuiles qui couvrent le rayon de recherche sont téléchargées.
 
@@ -40,7 +44,7 @@ Seules les tuiles qui couvrent le rayon de recherche sont téléchargées.
 Il faut Python 3 et l'export CSV de l'ANFR (l'adresse de téléchargement figure dans `.github/workflows/pages.yml`).
 
 ```sh
-python3 build.py antennes.csv      # MIN_LIGNES=1 pour un petit jeu d'essai
+python3 build.py antennes.csv mesures.csv   # mesures facultatives ; MIN_LIGNES=1 pour un essai
 cp index.html site/
 python3 -m http.server -d site
 ```
@@ -60,6 +64,7 @@ python3 -m http.server -d site
 | `build.py` | Préparation des données |
 | `.github/workflows/pages.yml` | Publication sur GitHub Pages |
 | `logo.svg` | Logo |
+| `logos/` | Facultatif : logos officiels `orange`, `sfr`, `bouygues`, `free` (.svg, .png ou .webp) |
 
 ## Limites
 
@@ -72,5 +77,5 @@ Les lieux et le thème choisi sont mémorisés dans le navigateur. Les adresses 
 ## Crédits et licence
 
 - Projet d'origine : [WalWarz/BestOperatorInYourLife](https://github.com/walwarz/BestOperatorInYourLife).
-- Données des antennes : [ANFR](https://data.anfr.fr/). Géocodage : Géoplateforme de l'IGN.
+- Données des antennes : [ANFR](https://data.anfr.fr/). Mesures de débit : [Arcep, Mon Réseau Mobile](https://www.data.gouv.fr/datasets/mon-reseau-mobile), Licence Ouverte. Géocodage : Géoplateforme de l'IGN.
 - Les contributions de lbouri sont sous licence MIT. Le code d'origine n'a pas de licence à ce jour : voir [LICENSE](LICENSE) pour la portée exacte.

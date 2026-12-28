@@ -18,7 +18,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Télécharger les données ANFR
         run: curl -fL --retry 3 -o antennes.csv "https://data.anfr.fr/d4c/api/records/2.0/resource/format=csv&resource_id=88ef0887-6b0f-4d3f-8545-6d64c8f597da&use_labels_for_header=false"
-      - run: python3 build.py antennes.csv
+      - name: Télécharger les mesures de qualité Arcep
+        run: |
+          base=https://data.arcep.fr/mobile/mesures_qualite_arcep/last/Metropole
+          for annee in "$(date +%Y)" "$(($(date +%Y)-1))"; do
+            curl -fL --retry 3 -o mesures.csv "$base/${annee}_QoS_Metropole_data_habitations.csv" && break
+            rm -f mesures.csv
+          done
+          test -f mesures.csv || echo "::warning::Mesures Arcep indisponibles, publication sans elles"
+      - run: python3 build.py antennes.csv mesures.csv
       - run: cp index.html site/
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -45,6 +45,12 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .barre{height:10px;border-radius:5px;background:var(--doux);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--ac);border-radius:5px}
 .op{border-top:1px solid var(--bd);padding:10px 0 2px}
 .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.puces span{background:var(--doux);border-radius:99px;padding:2px 10px;font-size:.82rem}
+.indispensable{flex-direction:row!important;align-items:center;gap:8px!important;flex-basis:100%;min-height:44px;font-size:.9rem!important}
+.indispensable input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ac)}
+.nom{display:inline-flex;align-items:center;gap:8px}
+.badge{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;border-radius:8px;background:var(--doux);font-size:.75rem;font-weight:700;object-fit:contain}
+.faible{color:#b42318;font-size:.85rem;margin:-8px 0 12px}:root[data-theme=dark] .faible{color:#ff9b8f}
+.marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}
 footer{margin-top:24px}
 </style>
 </head>
@@ -80,8 +86,9 @@ footer{margin-top:24px}
 </main>
 <footer class="mu">
 <details><summary>Comment est calculée l’estimation ?</summary>
-<p>Pour chaque lieu, chaque opérateur reçoit une note selon la distance, l’orientation et la fréquence des antennes proches : 70 % pour la couverture, 30 % pour le débit. Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
-<p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse mesurée. Une antenne proche ne garantit pas la réception.</p>
+<p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (60 %, meilleure antenne selon la distance, l’orientation et la fréquence), le débit (25 %, variété des bandes) et la densité (15 %, nombre de sites comparé au mieux équipé). Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
+<p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
+<p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
 </footer>
@@ -107,14 +114,14 @@ async function geocoder(adresse){
 const CLE='lieux-v1', DEFAUT=[{nom:'maison',poids:10},{nom:'travail',poids:8},{nom:'loisir',poids:2}];
 const lire=()=>[...document.querySelectorAll('.lieu')].map(d=>({
   nom:d.dataset.nom,adr:d.querySelector('.adr').value.trim(),poids:+d.querySelector('.poids').value,
-  zone:d.querySelector('select').value,pos:d.pos||null,el:d
+  zone:d.querySelector('select').value,requis:d.querySelector('.requis').checked,pos:d.pos||null,el:d
 }));
 function memoriser(){
   try{localStorage.setItem(CLE,JSON.stringify(lire().map(({el,...l})=>l)));}catch{}
 }
 
 let numero=0;
-function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null}={}){
+function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}={}){
   const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
   d.innerHTML=`<div class="champ"><input class="adr" placeholder="Adresse (${esc(nom)})" aria-label="Adresse ${esc(nom)}"
       autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list">
@@ -123,9 +130,10 @@ function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null}={}){
   <span class="saut"></span>
   <label>Priorité<input class="poids" type="number" min="1" max="10" required></label>
   <label>Zone<select><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
+  <label class="indispensable"><input type="checkbox" class="requis">Lieu indispensable</label>
   <button type="button" class="icone retirer" aria-label="Retirer ce lieu" title="Retirer ce lieu">×</button>`;
   const champ=d.querySelector('.adr'), liste=d.querySelector('.sugg');
-  champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('select').value=zone;
+  champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('select').value=zone;d.querySelector('.requis').checked=requis;
   d.querySelector('.retirer').onclick=()=>{
     const voisin=d.nextElementSibling||d.previousElementSibling;d.remove();memoriser();perimer();
     (voisin?voisin.querySelector('.adr'):$('add')).focus();
@@ -197,7 +205,11 @@ $('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charg
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
-json('data/meta.json').then(m=>{$('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR',{timeZone:'UTC'})+'.';}).catch(()=>{});
+json('data/meta.json').then(m=>{
+  logos=m.logos||[];
+  $('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR',{timeZone:'UTC'})+'.'+
+    (m.qos?.points?` Mesures de débit Arcep${m.qos.annee?' '+m.qos.annee:''}.`:'');
+}).catch(()=>{});
 
 // Chaque tuile n'est demandée qu'une fois
 const tuiles=new Map();
@@ -222,42 +234,89 @@ async function antennes(p,rayon){
     const cap=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*180/Math.PI;
     const az=(String(azimuts).match(/\d+(\.\d+)?/g)||[]).map(Number);
     for(const sys of systemes){
+      if(!/^(LTE|5G)/.test(sys))continue;
       const b=sys.match(/\b(700|800|900|1800|2100|2600|3500|26000)\b/);
-      liste.push({op,b:+b[1],d,cap,az,site,techno:sys.startsWith('5G')?'5G':sys.startsWith('LTE')?'4G':'3G'});
+      liste.push({op,b:+b[1],d,cap,az,site,techno:sys.startsWith('5G')?'5G':'4G'});
     }
   }
   return liste;
 }
 
+const borne=x=>Math.min(1,Math.max(0,x));
+// Somme des poids de DEBIT de 700 à 3500 MHz : toutes les bandes proches valent 1
+const DEBIT_MAX=14.5;
+
 async function evaluer(p,zone){
-  if(zone==='auto')zone=new Set((await antennes(p,2)).map(a=>a.site)).size>=8?'ville':'campagne';
-  const rayon=zone==='ville'?3:12, proches=await antennes(p,rayon);
+  // Part « ville » de 0 (campagne) à 1 (ville), pour éviter une bascule brutale en mode Auto
+  let ville=zone==='ville'?1:0;
+  if(zone==='auto')ville=borne((new Set((await antennes(p,2)).map(a=>a.site)).size-2)/12);
+  const rayon=ville<1?12:3, proches=await antennes(p,rayon);
   const sig={};
   for(const a of proches){
-    const portee=PORTEES[a.b][zone==='ville'?0:1];if(!portee)continue;
+    const [enVille,enCampagne]=PORTEES[a.b], portee=enCampagne+(enVille-enCampagne)*ville;
+    if(portee<=0)continue;
     let s=1/(1+(a.d/portee)**3.5);
     if(a.az.length){
       const e=Math.min(...a.az.map(z=>Math.abs((((a.cap-z+180)%360)+360)%360-180)));
       s*=Math.max(.3,Math.cos(rad(Math.min(e,90)*.8)));
     }
-    const o=sig[a.op]??={};o[a.b]=Math.max(o[a.b]||0,s);
+    const o=sig[a.op]??={bandes:{},sites:{}};
+    o.bandes[a.b]=Math.max(o.bandes[a.b]||0,s);o.sites[a.site]=Math.max(o.sites[a.site]||0,s);
   }
+  // Densité : total des signaux par site, rapporté à l'opérateur le mieux équipé ici
+  const somme=o=>Object.values(o.sites).reduce((t,s)=>t+s,0), maxi=Math.max(0,...Object.values(sig).map(somme));
   const res={};
-  for(const [op,bandes] of Object.entries(sig)){
-    const couv=Math.max(...Object.values(bandes));
-    const deb=Math.min(1,Object.entries(bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/10);
+  for(const [op,o] of Object.entries(sig)){
+    const couv=Math.max(...Object.values(o.bandes));
+    const deb=Math.min(1,Object.entries(o.bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/DEBIT_MAX);
+    const densite=maxi?somme(o)/maxi:0;
     const miennes=proches.filter(a=>a.op===op);
     const plusProche=test=>miennes.filter(test).reduce((m,a)=>Math.min(m,a.d),Infinity);
-    res[op]={couv,deb,score:100*(.7*couv+.3*deb),
+    res[op]={couv,deb,score:100*(.6*couv+.25*deb+.15*densite),sites:Object.values(o.sites).filter(s=>s>=.3).length,
       g4:plusProche(a=>a.techno==='4G'),g5:plusProche(a=>a.techno==='5G'),g35:plusProche(a=>a.techno==='5G'&&a.b===3500)};
   }
-  return {zone,rayon,res};
+  const mesures=await debitsMesures(p);
+  for(const op in res)res[op].mesure=mesures[op];
+  return {zone:ville===0?'campagne':ville===1?'ville':'intermédiaire',rayon,res};
+}
+
+// Débits descendants mesurés par l'Arcep à moins de 5 km : médiane pondérée par le nombre de mesures
+async function debitsMesures(p){
+  const R=5, dLat=R/110, dLon=R/(110*Math.cos(rad(p.lat))), t=x=>Math.floor(x*10), appels=[];
+  for(let x=t(p.lat-dLat);x<=t(p.lat+dLat);x++)for(let y=t(p.lon-dLon);y<=t(p.lon+dLon);y++)appels.push(tuile(`qos/${x}_${y}`).catch(()=>[]));
+  const parOp={};
+  for(const [op,lat,lon,debit,n] of (await Promise.all(appels)).flat()){
+    const km=Math.hypot((lat-p.lat)*111.2,(lon-p.lon)*111.2*Math.cos(rad(p.lat)));
+    if(km<=R)(parOp[op]??=[]).push([debit,n]);
+  }
+  const res={};
+  for(const [op,liste] of Object.entries(parOp)){
+    const n=liste.reduce((t,[,k])=>t+k,0);
+    if(n<5)continue;
+    let cumul=0;
+    res[op]={n,debit:liste.sort((a,b)=>a[0]-b[0]).find(([,k])=>(cumul+=k)>=n/2)[0]};
+  }
+  return res;
 }
 
 const indice=x=>Math.round(x*100)+'/100';
 const distance=d=>d<1?Math.max(10,Math.round(d*100)*10)+' m':d.toFixed(1).replace('.',',')+' km';
 const NOMS={'ORANGE':'Orange','SFR':'SFR','BOUYGUES TELECOM':'Bouygues Telecom','FREE MOBILE':'Free Mobile'};
 const nomOp=o=>esc(NOMS[o]||o);
+// Marques qui utilisent chaque réseau (vérifié en décembre 2026, peut varier selon l'offre)
+const MARQUES={'ORANGE':'Sosh','SFR':'RED by SFR, Prixtel, Syma, Lebara, Coriolis, Réglo Mobile',
+  'BOUYGUES TELECOM':'B&You, La Poste Mobile, NRJ Mobile, Cdiscount Mobile, Lycamobile, Auchan Telecom','FREE MOBILE':'Free uniquement'};
+const NOTES={'SFR':'Rachat par les trois autres opérateurs signé, en attente des autorisations.'};
+// Logo officiel s'il est déposé dans logos/, sinon une simple initiale
+const FICHIERS={'ORANGE':'orange','SFR':'sfr','BOUYGUES TELECOM':'bouygues','FREE MOBILE':'free'};
+let logos=[];
+function badge(o){
+  const f=logos.find(n=>n.split('.')[0].toLowerCase()===FICHIERS[o]);
+  return f?`<img class="badge" src="logos/${esc(f)}" alt="">`:`<span class="badge" aria-hidden="true">${esc((NOMS[o]||o)[0])}</span>`;
+}
+const nomLogo=o=>`<span class="nom">${badge(o)}${nomOp(o)}</span>`;
+// Sous cet indice de couverture, un opérateur est jugé insuffisant pour un lieu indispensable
+const SEUIL=60;
 // Moins de 3 points d'écart : trop proche pour désigner un seul opérateur
 const tete=tri=>tri.filter(([,s])=>tri[0][1]-s<3).map(([o])=>nomOp(o));
 const puce=(nom,d)=>Number.isFinite(d)?`<span>${nom} à ${distance(d)}</span>`:`<span>pas de ${nom}</span>`;
@@ -269,22 +328,29 @@ function afficher(tous,erreurs){
   for(const l of lieux)for(const [op,r] of Object.entries(l.res))scores[op]=(scores[op]||0)+r.score*l.poids/total;
   const tri=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
   if(!tri.length)throw Error('Aucune antenne trouvée près de ces adresses.');
-  const premiers=tete(tri);
-  const verdict=premiers.length===1?`Meilleur choix estimé : <strong>${premiers[0]}</strong>`:
-    tri[0][1]<95?`Au coude à coude : <strong>${premiers.join(', ')}</strong>`:
+  // Les lieux indispensables écartent du podium les opérateurs trop faibles
+  const faibles=Object.fromEntries(tri.map(([o])=>[o,lieux.filter(l=>l.requis&&!((l.res[o]?.couv??0)*100>=SEUIL)).map(l=>l.label)]));
+  const conviennent=tri.filter(([o])=>!faibles[o].length);
+  tri.sort((a,b)=>(faibles[a[0]].length>0)-(faibles[b[0]].length>0)||b[1]-a[1]);
+  const premiers=conviennent.length?tete(conviennent):[];
+  const verdict=!conviennent.length?'<strong>Aucun opérateur ne convient à tous vos lieux indispensables.</strong>':premiers.length===1?`Meilleur choix estimé : <strong>${premiers[0]}</strong>`:
+    conviennent[0][1]<95?`Au coude à coude : <strong>${premiers.join(', ')}</strong>`:
     `Impossible de départager <strong>${premiers.join(', ')}</strong> : leurs antennes sont proches. La saturation du réseau, qui peut faire la différence, n’est pas estimée.`;
   $('vide').hidden=true;
   $('out').innerHTML=(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
     `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
-    tri.map(([o,s],i)=>`<div class="ligne"><span>${i+1}. ${nomOp(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`).join('')+
+    tri.map(([o,s],i)=>`<div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
+      (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
+      `<p class="marques">Marques sur ce réseau : ${esc(MARQUES[o]||'non renseigné')}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</p>`).join('')+
     '</div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
-      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids} · zone ${l.zone} · rayon ${l.rayon} km</p>`+
+      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone} · rayon ${l.rayon} km</p>`+
         tri.map(([o])=>{
           const r=l.res[o];
-          if(!r)return `<div class="op"><strong>${nomOp(o)}</strong><div class="mu">Aucune antenne retenue</div></div>`;
-          return `<div class="op"><strong>${nomOp(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)}</div>`+
+          if(!r)return `<div class="op"><strong>${nomLogo(o)}</strong><div class="mu">Aucune antenne 4G ou 5G retenue</div></div>`;
+          return `<div class="op"><strong>${nomLogo(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)} · ${r.sites} site${r.sites>1?'s':''} proche${r.sites>1?'s':''}</div>`+
+            (r.mesure?`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`:'')+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
         }).join('')+'</div>';
     }).join('');

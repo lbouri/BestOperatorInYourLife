@@ -1,11 +1,13 @@
-"""Découpe le CSV ANFR en petites tuiles JSON de 0,1 degré (site/data/).
+"""Découpe les données ANFR et Arcep en petites tuiles JSON de 0,1 degré (site/data/).
 
-Format compact d'une tuile : une ligne par antenne d'un site,
-[opérateur, id du support, latitude, longitude, azimuts, [systèmes]].
+Usage : python3 build.py antennes.csv [mesures.csv]
+Tuile d'antennes : [opérateur, id du support, latitude, longitude, azimuts, [systèmes]].
+Tuile de mesures (data/qos/) : [opérateur, latitude, longitude, débit médian en Mbit/s, nombre].
 """
-import csv, json, math, os, re, sys
+import csv, glob, json, math, os, re, shutil, sys
 from collections import defaultdict
 from datetime import date
+from statistics import median
 
 BANDES = re.compile(r"\b(700|800|900|1800|2100|2600|3500|26000)\b")
 
@@ -18,8 +20,8 @@ with open(sys.argv[1], encoding="utf-8-sig", newline="") as f:
         if (r["statut"] or "").lower() not in ("en service", "techniquement opérationnel"):
             continue
         systeme = r["emr_lb_systeme"] or ""
-        # La page ignore la 2G et les systèmes hors bandes mobiles : inutile de les envoyer
-        if systeme.startswith("GSM") or not BANDES.search(systeme):
+        # Seules la 4G et la 5G sont notées : la 2G et la 3G sont en cours d'arrêt
+        if not systeme.startswith(("LTE", "5G")) or not BANDES.search(systeme):
             continue
         try:
             lat, lon = map(float, r["coordonnees"].split(","))
@@ -36,6 +38,57 @@ os.makedirs("site/data", exist_ok=True)
 for nom, antennes in tuiles.items():
     with open(f"site/data/{nom}.json", "w", encoding="utf-8") as f:
         json.dump([[*cle, systemes] for cle, systemes in antennes.items()], f, ensure_ascii=False, separators=(",", ":"))
+
+
+def operateur(nom):
+    for mot, code in (("orange", "ORANGE"), ("sfr", "SFR"), ("bouygues", "BOUYGUES TELECOM"), ("free", "FREE MOBILE")):
+        if mot in nom.lower():
+            return code
+
+
+def mesures(chemin):
+    """Débits descendants mesurés par l'Arcep, résumés par point d'environ 100 m."""
+    points, annee = defaultdict(list), None
+    with open(chemin, encoding="utf-8-sig", errors="replace", newline="") as f:
+        sep = ";" if ";" in f.readline() else ","
+        f.seek(0)
+        for r in csv.DictReader(f, delimiter=sep):
+            if (r.get("protocole") or "").upper() not in ("DOWNLOAD", "DLH"):
+                continue
+            try:
+                lat = float(r["latitude_start"].replace(",", "."))
+                lon = float(r["longitude_start"].replace(",", "."))
+                debit = float(r["bitrate_dl"].replace(",", "."))
+            except (KeyError, ValueError, AttributeError):
+                continue
+            op = operateur(r.get("operator") or "")
+            if not op or not (math.isfinite(debit) and debit >= 0):
+                continue
+            points[(op, round(lat, 3), round(lon, 3))].append(debit)
+            if not annee:
+                trouve = re.search(r"20\d\d", r.get("date_start") or "")
+                annee = trouve and trouve.group()
+    cases = defaultdict(list)
+    for (op, lat, lon), debits in points.items():
+        cases[f"{math.floor(lat * 10)}_{math.floor(lon * 10)}"].append([op, lat, lon, round(median(debits), 1), len(debits)])
+    os.makedirs("site/data/qos", exist_ok=True)
+    for nom, liste in cases.items():
+        with open(f"site/data/qos/{nom}.json", "w", encoding="utf-8") as f:
+            json.dump(liste, f, separators=(",", ":"))
+    return {"annee": annee, "points": len(points)}
+
+
+meta = {"date": date.today().isoformat(), "logos": []}
+# Les mesures sont un complément : leur absence n'empêche pas la publication
+if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
+    meta["qos"] = mesures(sys.argv[2])
+    print(meta["qos"]["points"], "points de mesure Arcep")
+# Logos officiels des opérateurs, s'ils ont été déposés dans logos/
+for chemin in glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "logos", "*")):
+    if chemin.lower().endswith((".svg", ".png", ".webp")):
+        os.makedirs("site/logos", exist_ok=True)
+        shutil.copy(chemin, "site/logos/")
+        meta["logos"].append(os.path.basename(chemin))
 with open("site/data/meta.json", "w", encoding="utf-8") as f:
-    json.dump({"date": date.today().isoformat()}, f)
+    json.dump(meta, f)
 print(lues, "lignes,", len(tuiles), "tuiles")
