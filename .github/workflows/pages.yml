@@ -32,7 +32,7 @@ jobs:
       - name: Calculer les chiffres par territoire et pour la France
         timeout-minutes: 20
         run: node territoires.js || echo "::warning::Chiffres par territoire indisponibles, publication sans eux"
-      - run: cp index.html comparer.html confidentialite.html style.css calcul.js commun.js site/
+      - run: cp index.html comparer.html forfaits.html forfaits.json confidentialite.html style.css calcul.js commun.js site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
