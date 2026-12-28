@@ -410,7 +410,7 @@ function afficher(tous,erreurs){
             (!r.mesure?'<div class="mu">Pas de mesure de débit Arcep à proximité</div>':`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`)+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
         }).join('')+'</div>'+blocAutour(l)+'</div>';
-    }).join('')+alerterArcep(lieuxFaibles(lieux));
+    }).join('');
   installerAutour(lieux);
   proposerForfaits($('out').querySelector('.offres-reseau'),conviennent);
 }
@@ -530,10 +530,6 @@ async function dessinerCarte(lieux,route,points,tri){
   carte={plan,observateur};
 }
 
-// Mauvaise couverture : l'Arcep recueille les signalements
-const alerterArcep=faibles=>`<div class="carte signaler"><h3>Vous captez mal ?</h3>${faibles||''}<p class="mu">Prévenez d’abord votre opérateur, puis signalez-le à l’Arcep, le régulateur : son formulaire demande si vous l’avez contacté.</p>`+
-  '<a class="bouton" href="https://jalerte.arcep.fr/" target="_blank" rel="noopener">Ouvrir « J’alerte l’Arcep »</a></div>';
-
 // Sous chaque résultat : un lien qui le rouvre. Les données sont après le #, que le navigateur n'envoie pas au serveur.
 const partage=note=>`<div class="partage"><button type="button" class="partager">Partager ce résultat</button>${note?`<p class="mu">${note}</p>`:''}<p role="status"></p></div>`;
 
@@ -577,7 +573,7 @@ function afficherTrajet(lieux,route,points,tri){
     `<div class="reseaux-carte" role="group" aria-label="Réseau affiché sur la carte">${tri.map(r=>`<button type="button" data-op="${esc(r.op)}" aria-pressed="false">${nomLogo(r.op)}</button>`).join('')}</div>`+
     '<div id="carte-trajet" role="region" aria-label="Carte du trajet"></div>'+
     '<p class="legende"><span>bon</span><span class="l-moyen">moyen</span><span class="l-faible">faible</span></p>'+
-    '<div id="rang-trajet"></div></div>'+partage('Le lien contient les lieux du trajet.')+'<div class="offres-reseau"></div>'+alerterArcep();
+    '<div id="rang-trajet"></div></div>'+partage('Le lien contient les lieux du trajet.')+'<div class="offres-reseau"></div>';
   classerTrajet();
 }
 
@@ -735,7 +731,7 @@ function ensemble(choix){
 function montrerLignes(){
   const choix=troncs().map(t=>t.querySelector('select').value).filter(v=>v!=='').map(v=>lignes[+v]);
   if(!choix.length){$('out-train').textContent='';majVide();return;}
-  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]))+partage('')+'<div class="offres-reseau"></div>'+alerterArcep();
+  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]))+partage('')+'<div class="offres-reseau"></div>';
   const notes=meneurs(choix);
   proposerForfaits($('out-train').querySelector('.offres-reseau'),notes);
   majVide();
@@ -769,7 +765,7 @@ function afficherTerritoire(t,defiler=true){
   $('out-zone').innerHTML=`<h2>Sur le territoire</h2><div class="carte"><h3>${esc(t.nom)}</h3><p class="mu">${GENRES[t.type]} · ${t.n} commune${t.n>1?'s':''} · ${t.hab.toLocaleString('fr-FR')} habitants</p>`+
     `<p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
     `<p class="mu">Calculé avec ${reglage(parts())}.</p>`+lignesTerritoire(tri)+
-    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>'+alerterArcep();
+    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>';
   majVide();
   proposerForfaits($('out-zone').querySelector('.offres-reseau'),paires);
   if(defiler&&matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});

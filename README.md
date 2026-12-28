@@ -22,7 +22,6 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Comparaison le long d'un trajet en voiture, avec jusqu'à 8 étapes et une carte (itinéraire et fond de carte IGN, affichage avec [Leaflet](leaflet/LICENSE)).
 - Sous les résultats : le forfait qui donne le meilleur réseau pour votre budget, et un lien pour partager le résultat.
 - Sous chaque lieu : la carte des antennes autour, par opérateur, et celles mises en service depuis un mois.
-- Lien vers « J'alerte l'Arcep » en cas de mauvaise couverture.
 - Guide pour changer d'opérateur en gardant son numéro (`changer.html`).
 - Installable sur l'écran d'accueil (`manifest.webmanifest`).
 - Comparaison en train, sur une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.

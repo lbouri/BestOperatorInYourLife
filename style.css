@@ -137,7 +137,7 @@ p.choix{margin:16px 0 0}
 :root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-control-attribution a{color:#86a8ff}
 .partage{margin:12px 0}.partage button{width:100%}.partage p{margin:6px 0 0}.partage p:empty{margin:0}.partage input{width:100%}#recu p{margin:0 0 8px}
 .budget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.budget label{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:.8rem;color:var(--mu)}.budget select{width:100%}
-.signaler ul{margin:4px 0;padding-left:20px}.signaler p{margin:6px 0}a.bouton{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:500}
+a.bouton{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:500}
 .voir-antennes{width:100%;margin-top:8px}.neuf ul{list-style:none;padding:0;margin:6px 0}.neuf li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.neuf p{margin:10px 0 0}.neuf summary{cursor:pointer;padding:10px 0}
 .reseaux-carte button small{color:var(--mu)}
 .leaflet-marker-icon.antenne{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--op,#666);border:2px solid #fff;box-shadow:0 0 0 1px #0006;color:var(--sur,#fff);font:700 11px/1 system-ui,sans-serif}

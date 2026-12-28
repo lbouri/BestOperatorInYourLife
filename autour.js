@@ -15,15 +15,6 @@ const nomSysteme=s=>(s.startsWith('5G')?'5G ':'4G ')+(s.match(/\d{3,5}(?!.*\d)/)
 const trier=s=>[...s].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
 const court=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',timeZone:'UTC'});
 
-// Opérateurs trop faibles, lieu par lieu, pour le signalement
-function lieuxFaibles(lieux){
-  const lignes=lieux.map(l=>{
-    const qui=Object.entries(l.res).filter(([,r])=>r.couv*100<SEUIL).map(([o])=>nomOp(o));
-    return qui.length?`<li>${esc(l.label)} : ${qui.join(', ')}</li>`:'';
-  }).join('');
-  return lignes?`<p>Réseau faible d’après les antennes :</p><ul>${lignes}</ul>`:'';
-}
-
 // Mises en service du dernier mois à moins de 5 km, regroupées par opérateur et par site
 async function nouveautes(p){
   const m=await meta;if(!m.nouveau)return null;
