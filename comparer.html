@@ -59,16 +59,22 @@
 <div class="champ"><label for="depart">Départ</label>
 <input class="adr" id="depart" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-depart" aria-autocomplete="list">
 <ul class="sugg" id="sugg-depart" role="listbox" hidden></ul></div>
+<div id="etapes"></div>
+<button type="button" id="add-etape">+ Ajouter une étape</button>
 <div class="champ"><label for="arrivee">Arrivée</label>
 <input class="adr" id="arrivee" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-arrivee" aria-autocomplete="list">
 <ul class="sugg" id="sugg-arrivee" role="listbox" hidden></ul></div>
 <button type="submit" id="go-trajet">Comparer sur ce trajet</button>
 <p id="etat-trajet" role="status"></p>
 </form></div>
-<div class="carte" id="train" hidden><h2>Ligne de train</h2>
+<div class="carte" id="train" hidden><h2>Trajet en train</h2>
 <div class="lignes-train">
-<label>Ville ou nom de ligne<input type="search" id="filtre-train" autocomplete="off" placeholder="ex. Rennes"></label>
-<label>Ligne<select id="ligne" disabled><option value="">Chargement…</option></select></label>
+<div id="correspondances">
+<div class="troncon">
+<label>Ville ou nom de ligne<input type="search" class="filtre-train" id="filtre-train" autocomplete="off" placeholder="ex. Rennes"></label>
+<label><span>Ligne</span><select id="ligne" disabled><option value="">Chargement…</option></select></label>
+</div></div>
+<button type="button" id="add-ligne">+ Ajouter une correspondance</button>
 <p id="etat-train" class="mu" role="status"></p>
 </div></div>
 <div class="carte" id="zone" hidden><h2>Territoire</h2>
@@ -108,7 +114,7 @@
 async function itineraire(url){
   const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
   if(r.ok)return r.json();
-  if(/no path/i.test(await r.text()))throw Error('aucune route entre ces deux points (une traversée maritime, par exemple).');
+  if(/no path/i.test(await r.text()))throw Error('aucune route entre ces points (une traversée maritime, par exemple).');
   throw Error('Erreur '+r.status+' du service');
 }
 
@@ -217,7 +223,7 @@ $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
 const MODES={lieux:{sortie:'out',panneau:'p-lieux',aide:null},
   trajet:{sortie:'out-trajet',panneau:'trajet',aide:'Saisissez un départ et une arrivée pour voir la couverture le long du trajet.'},
-  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ligne pour comparer les mesures de chaque opérateur.'},
+  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ou plusieurs lignes pour comparer les mesures de chaque opérateur.'},
   zone:{sortie:'out-zone',panneau:'zone',aide:'Choisissez un département, une région ou une intercommunalité.'}};
 let mode='lieux';
 const aideLieux=$('vide').innerHTML;
@@ -391,9 +397,10 @@ function afficher(tous,erreurs){
     }).join('');
 }
 
+// Distance à vol d'oiseau entre deux sommets [lon,lat]
+const km=(a,b)=>Math.hypot((b[1]-a[1])*111.2,(b[0]-a[0])*111.2*Math.cos(rad(a[1])));
 // Points régulièrement espacés le long du tracé ([lon,lat]) ; 250 au plus
 function echantillons(trace){
-  const km=(a,b)=>Math.hypot((b[1]-a[1])*111.2,(b[0]-a[0])*111.2*Math.cos(rad(a[1])));
   const long=trace.slice(1).reduce((t,q,i)=>t+km(trace[i],q),0);
   const pas=Math.max(.5,long/249), points=[{lon:trace[0][0],lat:trace[0][1],km:0}];
   let fait=0, suivant=pas;
@@ -434,50 +441,151 @@ async function evaluerTrajet(points,suivre=()=>true){
 }
 
 // Bande du trajet : couleur de l'opérateur, plus pâle si moyen, hachures si faible
-function frise(niveaux){
+function frise(niveaux,reperes=[]){
   const n=niveaux.length, blocs=[];
   niveaux.forEach((v,i)=>{const d=blocs[blocs.length-1];if(d&&d.v===v)d.l++;else blocs.push({v,l:1});});
-  return `<div class="frise" aria-hidden="true">${blocs.map(b=>`<i class="n${b.v}" style="width:${(100*b.l/n).toFixed(2)}%"></i>`).join('')}</div>`;
+  return `<div class="frise" aria-hidden="true">${blocs.map(b=>`<i class="n${b.v}" style="width:${(100*b.l/n).toFixed(2)}%"></i>`).join('')}${reperes.map(f=>`<b style="left:${(100*f).toFixed(2)}%"></b>`).join('')}</div>`;
 }
 
-function afficherTrajet(depart,arrivee,route,tri){
+// La bibliothèque de carte n'est chargée qu'au premier trajet affiché
+let bibliotheque, carte;
+function chargerCarte(){
+  bibliotheque??=new Promise((ok,ko)=>{
+    const css=document.createElement('link'), js=document.createElement('script');
+    css.rel='stylesheet';css.href='leaflet/leaflet.css';js.src='leaflet/leaflet.js';
+    js.onload=()=>ok(window.L);js.onerror=()=>{bibliotheque=null;css.remove();js.remove();ko(Error('carte'));};
+    document.head.append(css,js);
+  });
+  return bibliotheque;
+}
+const fermerCarte=()=>{carte?.observateur.disconnect();carte?.plan.remove();carte=null;};
+
+// Le tracé découpé en tronçons de même niveau : chaque position prend le niveau du point évalué le plus proche.
+// Les points évalués sont mêlés aux sommets, pour qu'une longue ligne droite ne saute aucun d'eux.
+function troncons(trace,points,niveaux){
+  let fait=0;
+  const positions=trace.map(([lon,lat],i)=>{if(i)fait+=km(trace[i-1],trace[i]);return {km:fait,ll:[lat,lon]};})
+    .concat(points.map(p=>({km:p.km,ll:[p.lat,p.lon]}))).sort((a,b)=>a.km-b.km);
+  const blocs=[];let j=0;
+  for(const p of positions){
+    while(j<points.length-1&&points[j+1].km-p.km<p.km-points[j].km)j++;
+    const v=niveaux[j], d=blocs[blocs.length-1];
+    if(d&&d.v===v)d.ll.push(p.ll);else{d?.ll.push(p.ll);blocs.push({v,ll:[p.ll]});}
+  }
+  return blocs;
+}
+
+// Vert, orange, rouge en pointillés : faible, moyen, bon dans l'ordre de niveau()
+const TRACES=[{color:'#c4221f',dashArray:'1 9'},{color:'#e8890c'},{color:'#12833f'}];
+async function dessinerCarte(lieux,route,points,tri){
+  const moi=tourTrajet;
+  let L;try{L=await chargerCarte();}catch{if(moi===tourTrajet)$('carte-trajet').textContent='Carte indisponible pour le moment.';return;}
+  if(moi!==tourTrajet)return;
+  const plan=L.map('carte-trajet',{scrollWheelZoom:false});plan.attributionControl.setPrefix(false);
+  L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal'+
+    '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png',{maxZoom:18,attribution:'Fond de carte © IGN'}).addTo(plan);
+  const trace=route.geometry.coordinates, limites=L.latLngBounds(trace.map(([lon,lat])=>[lat,lon])), couche=L.layerGroup().addTo(plan);
+  const cadrer=()=>plan.fitBounds(limites,{padding:[24,24]});
+  cadrer();
+  lieux.forEach((p,i)=>{
+    const nom=i===0?'D':i===lieux.length-1?'A':String(i);
+    L.marker([p.lat,p.lon],{title:p.label,icon:L.divIcon({className:'repere',html:nom,iconSize:[26,26]})}).bindPopup(esc(p.label)).addTo(plan);
+  });
+  const montrer=r=>{
+    couche.clearLayers();
+    const blocs=troncons(trace,points,r.niveaux);
+    // Liseré blanc sous le tracé, pour le détacher des routes du fond de carte
+    L.polyline(trace.map(([lon,lat])=>[lat,lon]),{color:'#fff',weight:10,interactive:false}).addTo(couche);
+    blocs.forEach(b=>L.polyline(b.ll,{...TRACES[b.v],weight:6,opacity:1,interactive:false}).addTo(couche));
+    document.querySelectorAll('.reseaux-carte button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===r.op));
+  };
+  document.querySelectorAll('.reseaux-carte button').forEach(b=>b.onclick=()=>montrer(tri.find(r=>r.op===b.dataset.op)));
+  montrer(tri[0]);
+  // Calculé pendant qu'un autre onglet est affiché : on recadre quand la carte prend sa taille
+  let taille=$('carte-trajet').offsetWidth;
+  const observateur=new ResizeObserver(()=>{const l=$('carte-trajet')?.offsetWidth;if(l&&l!==taille){taille=l;plan.invalidateSize();cadrer();}});
+  observateur.observe($('carte-trajet'));
+  carte={plan,observateur};
+}
+
+function afficherTrajet(lieux,route,points,tri){
+  // Distance depuis le départ de chaque étape, d'après les portions de l'itinéraire
+  let fait=0;
+  const etapes=lieux.slice(1,-1).map((p,i)=>{fait+=route.portions?.[i]?.distance||0;return {label:p.label,m:fait};}).filter(e=>e.m);
+  const reperes=etapes.map(e=>e.m/route.distance);
+  fermerCarte();
   const duree=Math.round(route.duration/60), h=Math.floor(duree/60);
   $('vide').hidden=true;
-  $('out-trajet').innerHTML=douteux([depart,arrivee])+`<h2>Sur le trajet</h2><div class="carte"><h3>${esc(depart.label)} → ${esc(arrivee.label)}</h3>`+
+  $('out-trajet').innerHTML=douteux(lieux)+`<h2>Sur le trajet</h2><div class="carte"><h3>${lieux.map(p=>esc(p.label)).join(' → ')}</h3>`+
     `<p class="mu">En voiture : ${Math.round(route.distance/1000)} km, ${h?h+' h'+(duree%60?' '+duree%60+' min':''):duree+' min'}</p>`+
-    tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux)}`+
+    (etapes.length?`<p class="mu">${etapes.map(e=>`${esc(e.label)} : km ${Math.round(e.m/1000)}`).join(' · ')}</p>`:'')+
+    `<div class="reseaux-carte" role="group" aria-label="Réseau affiché sur la carte">${tri.map(r=>`<button type="button" data-op="${esc(r.op)}" aria-pressed="false">${nomLogo(r.op)}</button>`).join('')}</div>`+
+    '<div id="carte-trajet" role="region" aria-label="Carte du trajet"></div>'+
+    '<p class="legende"><span>bon</span><span class="l-moyen">moyen</span><span class="l-faible">faible</span></p>'+
+    tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux,reperes)}`+
       `<div>Bonne couverture : <strong>${r.bonne}&nbsp;%</strong> du trajet · faible&nbsp;: ${r.faible}&nbsp;% · 5G&nbsp;: ${r.g5}&nbsp;%</div>`+
       (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
-    '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible. Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p></div>';
+    '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible.'+(etapes.length?' Traits verticaux : les étapes.':'')+' Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p></div>';
 }
 
 let tourTrajet=0;
 const direTrajet=(texte,classeEtat='')=>{$('etat-trajet').textContent=texte;$('etat-trajet').className=classeEtat;};
-function effacerTrajet(){tourTrajet++;$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');majVide();}
-const bouts=['depart','arrivee'].map(nom=>{
-  const champ=$(nom), bout={champ,pos:null};
-  bout.fermer=suggestions(champ,$('sugg-'+nom),()=>{bout.pos=null;effacerTrajet();},p=>{bout.pos=p;champ.value=p.label;effacerTrajet();});
-  return bout;
-});
+function effacerTrajet(){tourTrajet++;fermerCarte();$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');majVide();}
+// Départ, étapes et arrivée partagent la même saisie ; `bouts` les retrouve dans leur ordre à l'écran
+const ETAPES_MAX=8;
+const saisies=new Map();
+function saisie(champ,liste){
+  const bout={champ,pos:null};
+  bout.fermer=suggestions(champ,liste,()=>{bout.pos=null;effacerTrajet();},p=>{bout.pos=p;champ.value=p.label;effacerTrajet();});
+  saisies.set(champ,bout);
+}
+['depart','arrivee'].forEach(nom=>saisie($(nom),$('sugg-'+nom)));
+const bouts=()=>[...$('form-trajet').querySelectorAll('.adr')].map(c=>saisies.get(c));
+const numeroter=()=>{
+  [...$('etapes').children].forEach((d,i)=>{
+    d.querySelector('label').textContent='Étape '+(i+1);
+    d.querySelector('button').setAttribute('aria-label','Retirer l’étape '+(i+1));
+  });
+  $('add-etape').disabled=$('etapes').childElementCount>=ETAPES_MAX;
+};
+let nEtapes=0;
+$('add-etape').onclick=()=>{
+  const id='etape-'+(++nEtapes), d=document.createElement('div');
+  d.className='champ etape';
+  d.innerHTML=`<label for="${id}"></label><input class="adr" id="${id}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-${id}" aria-autocomplete="list">`+
+    `<button type="button">×</button><ul class="sugg" id="sugg-${id}" role="listbox" hidden></ul>`;
+  $('etapes').append(d);
+  const champ=d.querySelector('input');
+  saisie(champ,d.querySelector('ul'));
+  d.querySelector('button').onclick=()=>{
+    saisies.get(champ).fermer();saisies.delete(champ);d.remove();numeroter();effacerTrajet();$('add-etape').focus();
+  };
+  numeroter();effacerTrajet();champ.focus();
+};
 $('form-trajet').onsubmit=async e=>{
   e.preventDefault();
-  bouts.forEach(b=>b.fermer());effacerTrajet();const moi=tourTrajet;
+  bouts().forEach(b=>b.fermer());effacerTrajet();const moi=tourTrajet;
   const erreur=texte=>{direTrajet(texte,'erreur');$('etat-trajet').scrollIntoView({block:'nearest'});};
-  if(bouts.some(b=>!b.champ.value.trim())){erreur('Saisissez un départ et une arrivée.');return;}
+  if(!$('depart').value.trim()||!$('arrivee').value.trim()){erreur('Saisissez un départ et une arrivée.');return;}
+  // Une étape laissée vide est ignorée
+  const remplis=bouts().filter(b=>b.champ.value.trim());
   $('go-trajet').disabled=true;direTrajet('Calcul du trajet…','charge');
   try{
     try{await json('data/meta.json');}
     catch{tuiles.clear();throw Error('les données des antennes sont momentanément indisponibles. Réessayez dans quelques minutes.');}
-    const [depart,arrivee]=await Promise.all(bouts.map(b=>b.pos||geocoder(b.champ.value.trim())));
+    const lieux=await Promise.all(remplis.map(b=>b.pos||geocoder(b.champ.value.trim())));
+    const point=p=>`${p.lon},${p.lat}`, via=lieux.slice(1,-1);
     const route=await itineraire('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&geometryFormat=geojson&getSteps=false'+
-      `&start=${depart.lon},${depart.lat}&end=${arrivee.lon},${arrivee.lat}`);
-    const tri=await evaluerTrajet(echantillons(route.geometry.coordinates),pourcent=>{
+      `&start=${point(lieux[0])}&end=${point(lieux[lieux.length-1])}`+(via.length?'&intermediates='+via.map(point).join('%7C'):''));
+    const points=echantillons(route.geometry.coordinates);
+    const tri=await evaluerTrajet(points,pourcent=>{
       if(moi!==tourTrajet)return false;
       direTrajet('Calcul du trajet… '+pourcent+' %','charge');return true;
     });
     if(moi!==tourTrajet)return;
     if(!tri.length)throw Error('Aucune antenne trouvée le long de ce trajet.');
-    afficherTrajet(depart,arrivee,route,tri);direTrajet('');
+    afficherTrajet(lieux,route,points,tri);direTrajet('');
+    dessinerCarte(lieux,route,points,tri);
     $('etat-trajet').innerHTML='<span class="lecteur">Résultats du trajet affichés.</span>';
     if(matchMedia('(max-width:899px)').matches)$('out-trajet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   }catch(err){
@@ -495,39 +603,87 @@ async function chargerLignes(){
   try{
     lignes=await json('data/trains.json');
     if(!lignes.length)throw Error('vide');
-    $('etat-train').textContent='';$('ligne').disabled=false;lister();
+    $('etat-train').textContent='';troncs().forEach(t=>{t.querySelector('select').disabled=false;lister(t);});
   }catch{lignes=null;$('ligne').innerHTML='<option value="">Indisponible</option>';$('etat-train').textContent='Les mesures en train sont indisponibles pour le moment.';}
 }
-function lister(){
-  const mots=simple($('filtre-train').value).split(/\s+/).filter(Boolean);
+const CORRESPONDANCES_MAX=8;
+const troncs=()=>[...$('correspondances').children];
+// Chaque tronçon a sa recherche et sa liste
+function lister(bloc){
+  const select=bloc.querySelector('select');
+  const mots=simple(bloc.querySelector('input').value).split(/\s+/).filter(Boolean);
   const gardees=lignes.map((l,i)=>[l,i]).filter(([l])=>mots.every(m=>simple(TYPES[l.type]+' '+l.nom).includes(m)));
-  const choisie=$('ligne').value;
-  $('ligne').innerHTML=`<option value="">${gardees.length?'Choisissez parmi '+gardees.length+' ligne'+(gardees.length>1?'s':''):'Aucune ligne trouvée'}</option>`+
+  const choisie=select.value;
+  select.innerHTML=`<option value="">${gardees.length?'Choisissez parmi '+gardees.length+' ligne'+(gardees.length>1?'s':''):'Aucune ligne trouvée'}</option>`+
     Object.entries(TYPES).map(([type,titre])=>{
       const liste=gardees.filter(([l])=>l.type===type);
       return liste.length?`<optgroup label="${titre}">${liste.map(([l,i])=>`<option value="${i}">${esc(l.nom)}</option>`).join('')}</optgroup>`:'';
     }).join('');
-  if(gardees.some(([,i])=>String(i)===choisie))$('ligne').value=choisie;
+  if(gardees.some(([,i])=>String(i)===choisie))select.value=choisie;
 }
+function brancher(bloc){
+  const filtre=bloc.querySelector('input'), select=bloc.querySelector('select');
+  filtre.oninput=()=>{
+    if(!lignes)return;
+    const avant=select.value;lister(bloc);
+    if(select.value!==avant)montrerLignes();
+  };
+  select.onchange=montrerLignes;
+}
+const numeroterLignes=()=>{
+  const tous=troncs();
+  tous.forEach((t,i)=>{
+    t.querySelector('span').textContent=tous.length>1?'Ligne '+(i+1):'Ligne';
+    t.querySelector('button')?.setAttribute('aria-label','Retirer la ligne '+(i+1));
+  });
+  $('add-ligne').disabled=tous.length>=CORRESPONDANCES_MAX;
+};
+brancher(troncs()[0]);
+$('add-ligne').onclick=()=>{
+  const d=document.createElement('div');d.className='troncon';
+  d.innerHTML='<label>Ville ou nom de ligne<input type="search" class="filtre-train" autocomplete="off" placeholder="ex. Lyon"></label>'+
+    `<label><span></span><select${lignes?'':' disabled'}><option value="">Chargement…</option></select></label><button type="button">Retirer cette ligne</button>`;
+  $('correspondances').append(d);brancher(d);
+  d.querySelector('button').onclick=()=>{d.remove();numeroterLignes();montrerLignes();$('add-ligne').focus();};
+  numeroterLignes();if(lignes)lister(d);d.querySelector('input').focus();
+};
 // Sous 20 tests, un pourcentage ne veut pas dire grand-chose
 const MINIMUM=20;
-function montrerLigne(){
-  const l=lignes?.[$('ligne').value===''?-1:+$('ligne').value];
-  if(!l){$('out-train').textContent='';majVide();return;}
-  const fiable=o=>o[1]>=MINIMUM, tri=Object.entries(l.ops).sort((a,b)=>fiable(b[1])-fiable(a[1])||(b[1][0]??-1)-(a[1][0]??-1)||(b[1][2]??-1)-(a[1][2]??-1));
-  $('out-train').innerHTML=`<h2>En train</h2><div class="carte"><h3>${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]} · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
-    tri.map(([op,[pct,n,debit]],i)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${n>=MINIMUM?pct+'&nbsp;%':'–'}</strong></div>`+
-      `<div class="barre" aria-hidden="true"><i style="width:${n>=MINIMUM?pct:0}%"></i></div><p class="marques">${n>=MINIMUM?n+' tests':'Trop peu de tests ('+n+')'}${debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'}</p></div>`).join('')+
+const fiable=o=>!!o&&o[1]>=MINIMUM;
+const rang=(op,i,valeur,largeur,detail)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${valeur}</strong></div>`+
+  `<div class="barre" aria-hidden="true"><i style="width:${largeur}%"></i></div><p class="marques">${detail}</p></div>`;
+const classer=ops=>Object.entries(ops).sort((a,b)=>fiable(b[1])-fiable(a[1])||(b[1][0]??-1)-(a[1][0]??-1)||(b[1][2]??-1)-(a[1][2]??-1));
+function uneLigne(l){
+  const tri=classer(l.ops);
+  return `<div class="carte"><h3>${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]} · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
+    tri.map(([op,o],i)=>{const [pct,n,debit]=o;return rang(op,i,fiable(o)?pct+'&nbsp;%':'–',fiable(o)?pct:0,
+      (fiable(o)?n+' tests':'Trop peu de tests ('+n+')')+(debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'));}).join('')+
     '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.'+(tri.some(([,o])=>o[2]!==null)?'':' L’Arcep n’y mesure pas le débit.')+'</p></div>';
-  majVide();
-  if(matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
-$('filtre-train').oninput=()=>{
-  if(!lignes)return;
-  const avant=$('ligne').value;lister();
-  if($('ligne').value!==avant)montrerLigne();
-};
-$('ligne').onchange=montrerLigne;
+// Plusieurs lignes : moyenne à poids égal, seulement pour les réseaux assez testés sur chacune
+function ensemble(choix){
+  const ops={}, detail={};
+  for(const op of [...new Set(choix.flatMap(l=>Object.keys(l.ops)))]){
+    const manque=choix.find(l=>!fiable(l.ops[op]));
+    if(manque){ops[op]=[null,0,null];detail[op]='Trop peu de tests sur '+esc(manque.nom);continue;}
+    const bas=choix.reduce((m,l)=>l.ops[op][0]<m.ops[op][0]?l:m);
+    ops[op]=[Math.round(choix.reduce((t,l)=>t+l.ops[op][0],0)/choix.length),MINIMUM,null];
+    detail[op]=`Au plus bas : ${bas.ops[op][0]}&nbsp;% (${esc(bas.nom)})`;
+  }
+  return `<div class="carte"><h3>Trajet en ${choix.length} lignes</h3><p class="mu">Moyenne des lignes · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
+    classer(ops).map(([op,o],i)=>rang(op,i,fiable(o)?o[0]+'&nbsp;%':'–',fiable(o)?o[0]:0,detail[op])).join('')+
+    '</div><p class="mu">Chaque ligne compte autant : l’Arcep ne donne pas leur longueur.</p></div>'+
+    choix.map((l,i)=>`<div class="carte"><h3>${i+1}. ${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]}</p>`+
+      classer(l.ops).map(([op,o])=>`<div class="ligne ${classe(op)}"><span class="nom">${nomLogo(op)}</span><strong>${fiable(o)?o[0]+'&nbsp;%':'–'}</strong></div>`).join('')+'</div>').join('');
+}
+function montrerLignes(){
+  const choix=troncs().map(t=>t.querySelector('select').value).filter(v=>v!=='').map(v=>lignes[+v]);
+  if(!choix.length){$('out-train').textContent='';majVide();return;}
+  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]));
+  majVide();
+  // Avec plusieurs lignes, on reste sur la saisie tant que toutes ne sont pas choisies
+  if(choix.length===troncs().length&&matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 
 // Territoires : chiffres calculés à la publication par territoires.js
 const SANS_TERRITOIRES='Les chiffres par territoire sont indisponibles pour le moment.';

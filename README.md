@@ -19,8 +19,8 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Classement général et meilleur opérateur pour chaque lieu.
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
 - Débits mesurés par l'Arcep à proximité.
-- Comparaison le long d'un trajet en voiture (itinéraire IGN).
-- Comparaison par ligne de train, d'après les mesures de l'Arcep à bord.
+- Comparaison le long d'un trajet en voiture, avec jusqu'à 8 étapes et une carte (itinéraire et fond de carte IGN, affichage avec [Leaflet](leaflet/LICENSE)).
+- Comparaison en train, sur une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
 - Comparaison par département, région ou intercommunalité, calculée commune par commune à la publication (`territoires.js`).
 - Page d’accueil avec le classement en France métropolitaine et par région ; le comparateur est sur `comparer.html`.
 - Page des forfaits mobiles (`forfaits.html`) en trois catégories, premium, éco et low cost ; les prix sont saisis à la main dans `forfaits.json`, avec la date et la source de chaque relevé.
