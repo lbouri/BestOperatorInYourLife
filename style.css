@@ -85,6 +85,9 @@ footer a,#out-zone a{color:var(--ac)}
 @media(max-width:359px){.modes button{font-size:.75rem}}
 .modes button[aria-pressed=true]{background:var(--card);border-color:var(--champ);font-weight:700}
 footer{margin-top:24px}
+.reglages h2{margin:0 0 8px}.reglages label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.reglages input[type=range]{width:100%;margin:0;padding:0;border:0;background:transparent;accent-color:var(--ac)}
+.reglages p{margin:0 0 10px}.reglages p:empty{margin:0}.reglages button{width:100%}
 h1 a{color:inherit;text-decoration:none}
 /* Accueil */
 .choix{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
@@ -99,7 +102,7 @@ h1 a{color:inherit;text-decoration:none}
 .tetes{display:inline-flex;align-items:center;gap:4px;flex:none}.tetes strong{min-width:2ch;text-align:right;margin-left:6px}
 .methode a{color:var(--ac)}
 /* Forfaits */
-.filtre{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filtres{display:flex;flex-wrap:wrap;gap:8px 16px}.filtre{display:flex;flex-direction:column;gap:2px}
 .forfaits a{color:var(--ac)}.choix a{color:var(--fg)}
 .forfaits-liste{list-style:none;margin:0;padding:0;display:grid;gap:0 12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
 .forfait{border-top:4px solid var(--op,var(--ac));display:flex;flex-direction:column}.forfait p{margin:2px 0}.forfait .volume{margin:6px 0 2px}.forfait .volume strong{font-size:1.25rem}

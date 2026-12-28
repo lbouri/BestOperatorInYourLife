@@ -41,6 +41,18 @@
 <p id="etat" role="status"></p>
 </form>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
+<div class="carte reglages" role="group" aria-labelledby="t-reglages"><h2 id="t-reglages">Ce qui compte pour vous</h2>
+<label for="w-couv">Couverture <output id="o-couv" for="w-couv">60&nbsp;%</output></label>
+<input type="range" id="w-couv" min="0" max="100" step="5" value="60" aria-describedby="a-couv">
+<p class="mu" id="a-couv">Capter là où vous êtes.</p>
+<label for="w-deb">Débit <output id="o-deb" for="w-deb">25&nbsp;%</output></label>
+<input type="range" id="w-deb" min="0" max="100" step="5" value="25" aria-describedby="a-deb">
+<p class="mu" id="a-deb">Plus de fréquences disponibles, donc potentiellement plus rapide.</p>
+<label for="w-dens">Densité <output id="o-dens" for="w-dens">15&nbsp;%</output></label>
+<input type="range" id="w-dens" min="0" max="100" step="5" value="15" aria-describedby="a-dens">
+<p class="mu" id="a-dens">Plus de sites d’antennes autour de vous.</p>
+<p id="etat-reglages" class="mu" role="status"></p>
+<button type="button" id="defaut">Revenir à 60 / 25 / 15</button></div>
 </div>
 <div class="carte" id="trajet" hidden><h2>Trajet en voiture</h2>
 <form id="form-trajet">
@@ -78,7 +90,7 @@
 </main>
 <footer class="mu">
 <details><summary>Comment est calculée l’estimation&nbsp;?</summary>
-<p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (60 %, meilleure antenne selon la distance, l’orientation et la fréquence), le débit (25 %, variété des bandes) et la densité (15 %, nombre de sites comparé au mieux équipé). Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
+<p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (meilleure antenne selon la distance, l’orientation et la fréquence), le débit (variété des bandes) et la densité (nombre de sites comparé au mieux équipé). Ils comptent au départ pour 60 %, 25 % et 15 % ; les curseurs de « Mes lieux » changent cette répartition. Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
 <p>En train, les chiffres sont des mesures de l’Arcep à bord, pas une estimation.</p>
@@ -272,7 +284,7 @@ async function evaluer(p,zone){
     const densite=maxi?somme(o)/maxi:0;
     const miennes=proches.filter(a=>a.op===op);
     const plusProche=test=>miennes.filter(test).reduce((m,a)=>Math.min(m,a.d),Infinity);
-    res[op]={couv,deb,score:100*(.6*couv+.25*deb+.15*densite),sites:Object.values(o.sites).filter(s=>s>=.3).length,
+    res[op]={couv,deb,densite,sites:Object.values(o.sites).filter(s=>s>=.3).length,
       g4:plusProche(a=>a.techno==='4G'),g5:plusProche(a=>a.techno==='5G'),g35:plusProche(a=>a.techno==='5G'&&a.b===3500)};
   }
   const mesures=await debitsMesures(p);
@@ -307,7 +319,44 @@ const MARQUES={'ORANGE':'Sosh','SFR':'RED by SFR, Prixtel, Syma, Lebara, Corioli
 const NOTES={'SFR':'Rachat par les trois autres opérateurs signé, en attente des autorisations.'};
 const puce=(nom,d)=>Number.isFinite(d)?`<span>${nom} à ${distance(d)}</span>`:`<span>pas de ${nom}</span>`;
 
+// Importance de chaque critère, réglée par l'utilisateur et gardée sur l'appareil
+const CRITERES=['couv','deb','dens'], NOMS_CRITERES=['couverture','débit','densité'], ORIGINE=[60,25,15], CLE_POIDS='poids-v1';
+function parts(){
+  let v=CRITERES.map(k=>+$('w-'+k).value);
+  if(!v.some(x=>x))v=ORIGINE;
+  const total=v[0]+v[1]+v[2];
+  return v.map(x=>x/total);
+}
+// Pourcentages entiers dont la somme fait 100
+function arrondis(p){
+  const bas=p.map(x=>Math.floor(100*x+1e-9));
+  p.map((x,i)=>[100*x-bas[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,100-bas[0]-bas[1]-bas[2]).forEach(([,i])=>bas[i]++);
+  return bas;
+}
+function majReglages(){
+  const nul=CRITERES.every(k=>!+$('w-'+k).value);
+  arrondis(parts()).forEach((x,i)=>{$('o-'+CRITERES[i]).textContent=(nul?0:x)+'\u00a0%';});
+  $('etat-reglages').textContent=nul?'Tout est à zéro : le réglage d’origine est utilisé.':'';
+}
+let dernier;
+function reclasser(){
+  majReglages();
+  try{localStorage.setItem(CLE_POIDS,JSON.stringify(CRITERES.map(k=>+$('w-'+k).value)));}catch{}
+  // Le classement affiché suit les curseurs, sans rien retélécharger
+  if(dernier&&$('out').childElementCount)afficher(...dernier);
+}
+try{
+  const v=JSON.parse(localStorage.getItem(CLE_POIDS));
+  if(Array.isArray(v))CRITERES.forEach((k,i)=>{if(Number.isFinite(v[i]))$('w-'+k).value=v[i];});
+}catch{}
+majReglages();
+CRITERES.forEach(k=>$('w-'+k).oninput=reclasser);
+$('defaut').onclick=()=>{CRITERES.forEach((k,i)=>{$('w-'+k).value=ORIGINE[i];});reclasser();};
+
 function afficher(tous,erreurs){
+  dernier=[tous,erreurs];
+  const [pc,pd,pn]=parts();
+  for(const l of tous)for(const r of Object.values(l.res))r.score=100*(pc*r.couv+pd*r.deb+pn*r.densite);
   const lieux=tous.filter(l=>Object.keys(l.res).length);
   erreurs=[...erreurs,...tous.filter(l=>!lieux.includes(l)).map(l=>'Aucune antenne trouvée près de : '+l.label)];
   const total=lieux.reduce((t,l)=>t+l.poids,0), scores={};
@@ -324,7 +373,7 @@ function afficher(tous,erreurs){
     `Impossible de départager <strong>${premiers.join(', ')}</strong> : leurs antennes sont proches. La saturation du réseau, qui peut faire la différence, n’est pas estimée.`;
   $('vide').hidden=true;
   $('out').innerHTML=douteux(tous)+(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
-    `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
+    `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p><p class="mu">Calculé avec ${arrondis([pc,pd,pn]).map((x,i)=>NOMS_CRITERES[i]+' '+x+'&nbsp;%').join(', ')}.</p>`+
     '<div class="rangs">'+tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
       (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
       (MARQUES[o]?`<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o])}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details>`:'')+'</div>').join('')+

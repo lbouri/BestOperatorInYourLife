@@ -14,6 +14,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 ## Fonctionnalités
 
 - Plusieurs lieux, chacun avec sa priorité (1 à 10).
+- Curseurs pour donner plus de poids à la couverture, au débit ou à la densité.
 - Suggestions d'adresses ou position de l'appareil.
 - Classement général et meilleur opérateur pour chaque lieu.
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
@@ -40,7 +41,7 @@ flowchart LR
   C --> E[Classement des opérateurs]
 ```
 
-Seules la 4G et la 5G sont notées. Pour chaque lieu, la note réunit la couverture (60 %), le débit (25 %) et la densité de sites (15 %). En mode « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
+Seules la 4G et la 5G sont notées. Pour chaque lieu, la note réunit la couverture (60 % par défaut), le débit (25 %) et la densité de sites (15 %), réglables. En mode « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
 
 Seules les tuiles qui couvrent le rayon de recherche sont téléchargées.
 

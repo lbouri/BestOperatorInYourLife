@@ -28,13 +28,18 @@
 </header>
 <main class="forfaits">
 <div class="modes" role="group" aria-label="Catégorie de forfaits">
+<button type="button" data-cat="tous" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Tous</button>
 <button type="button" data-cat="premium" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.700l-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>Premium</button>
 <button type="button" data-cat="eco" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C10 4 4 8 4 15c0 2 1 4 3 5 8 1 13-5 13-16zM4 21c2-6 6-9 11-11"/></svg>Éco</button>
 <button type="button" data-cat="lowcost" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01"/></svg>Low cost</button>
 </div>
 <p id="apropos" class="mu"></p>
+<div class="filtres">
+<label class="filtre mu">Réseau
+<select id="reseau"><option value="">Tous les réseaux</option><option value="ORANGE">Orange</option><option value="SFR">SFR</option><option value="BOUYGUES TELECOM">Bouygues Telecom</option><option value="FREE MOBILE">Free Mobile</option></select></label>
 <label class="filtre mu">Internet au minimum
 <select id="mini"><option value="0">Peu importe</option><option value="20">20 Go</option><option value="100">100 Go</option><option value="200">200 Go</option></select></label>
+</div>
 <p id="compte" class="mu" role="status"></p>
 <div id="liste"><div class="carte vide">Chargement des forfaits…</div></div>
 <p class="mu">Classés du moins cher au plus cher, au prix de départ. Prix mensuels sans remise liée à une box, hors carte SIM et frais d’activation. Ils changent souvent : vérifiez sur le site de l’opérateur avant de souscrire.</p>
@@ -48,10 +53,11 @@
 <script src="commun.js"></script>
 <script>
 const CATEGORIES={
+  tous:'Toutes les offres relevées, des trois catégories.',
   premium:'Les marques principales des réseaux, avec boutiques : Orange, SFR et Bouygues Telecom.',
   eco:'Les offres surtout vendues en ligne : Sosh, RED, B&You et Free.',
   lowcost:'Les autres marques, qui utilisent le réseau d’un grand opérateur.'};
-let marques=[],cat='eco';
+let marques=[],cat='tous';
 const euros=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2})+'&nbsp;€';
 const volume=go=>go===9999?'Illimité':go===0?'2&nbsp;h d’appels':go<1?go*1000+'&nbsp;Mo':go+'&nbsp;Go';
 const jour=d=>d.length===7?new Date(d+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}):new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -66,17 +72,19 @@ function carte({m,o}){
     `<p class="mu">${releve}</p>${m.lien?`<p class="offre">${lien(m.lien,'Voir chez '+esc(m.nom))}</p>`:''}</li>`;
 }
 function afficher(){
-  const mini=+$('mini').value;
+  const mini=+$('mini').value, reseau=$('reseau').value;
   document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat));
   $('apropos').textContent=CATEGORIES[cat];
-  const offres=marques.filter(m=>m.cat===cat).flatMap(m=>m.offres.filter(o=>o.go>=mini).map(o=>({m,o})))
+  // Une marque au réseau au choix reste proposée sur Orange, SFR et Bouygues
+  const retenues=marques.filter(m=>(cat==='tous'||m.cat===cat)&&(!reseau||(m.reseau?m.reseau===reseau:reseau!=='FREE MOBILE')));
+  const offres=retenues.flatMap(m=>m.offres.filter(o=>o.go>=mini).map(o=>({m,o})))
     .sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go);
   $('compte').textContent=offres.length+(offres.length>1?' forfaits':' forfait');
-  $('liste').innerHTML=offres.length?`<ul class="forfaits-liste">${offres.map(carte).join('')}</ul>`:'<div class="carte vide">Aucun forfait avec ce volume dans cette catégorie.</div>';
+  $('liste').innerHTML=offres.length?`<ul class="forfaits-liste">${offres.map(carte).join('')}</ul>`:'<div class="carte vide">Aucun forfait ne correspond à ces filtres.</div>';
 }
 const depuisAdresse=()=>{const h=location.hash.slice(1);if(CATEGORIES[h])cat=h;};
 document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;history.replaceState(null,'','#'+cat);if(marques.length)afficher();});
-$('mini').onchange=()=>marques.length&&afficher();
+$('mini').onchange=$('reseau').onchange=()=>marques.length&&afficher();
 addEventListener('hashchange',()=>{depuisAdresse();if(marques.length)afficher();});
 depuisAdresse();
 (async()=>{
