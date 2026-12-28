@@ -21,7 +21,7 @@ body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.ch
 @keyframes emet{0%,100%{opacity:.85}35%{opacity:.15}60%{opacity:1}}
 @keyframes emet-vite{0%,100%{opacity:1}50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.onde,body:has(.charge) .onde{animation:none}}
-h1{font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
+h1{text-wrap:balance;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats>div>h2:first-child{margin-top:0}}
@@ -100,7 +100,7 @@ footer{margin-top:24px}
   <g fill="#2456d6"><rect x="22" y="42" width="5" height="6" rx="1"/><rect x="29.500" y="37" width="5" height="11" rx="1"/><rect x="37" y="32" width="5" height="16" rx="1"/></g>
   <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g>
 </svg>
-<div><h1>Quel opérateur chez moi ?</h1>
+<div><h1>Quel opérateur chez moi&nbsp;?</h1>
 <p>Comparez les réseaux mobiles là où vous vivez vraiment.</p></div>
 <button type="button" id="theme" class="icone" aria-label="Thème sombre" title="Thème clair ou sombre" aria-pressed="false">
 <svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
@@ -148,7 +148,7 @@ footer{margin-top:24px}
 </section>
 </main>
 <footer class="mu">
-<details><summary>Comment est calculée l’estimation ?</summary>
+<details><summary>Comment est calculée l’estimation&nbsp;?</summary>
 <p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (60 %, meilleure antenne selon la distance, l’orientation et la fréquence), le débit (25 %, variété des bandes) et la densité (15 %, nombre de sites comparé au mieux équipé). Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
