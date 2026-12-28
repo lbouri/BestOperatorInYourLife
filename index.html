@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#2456d6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20role%3D%22img%22%20aria-label%3D%22BestOperatorInYourLife%22%3E%20%20%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%232456d6%22/%3E%20%20%3Cpath%20d%3D%22M14%2034%2032%2020l18%2014v16a2%202%200%200%201-2%202H16a2%202%200%200%201-2-2z%22%20fill%3D%22%23fff%22/%3E%20%20%3Cg%20fill%3D%22%232456d6%22%3E%3Crect%20x%3D%2222%22%20y%3D%2242%22%20width%3D%225%22%20height%3D%226%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2229.500%22%20y%3D%2237%22%20width%3D%225%22%20height%3D%2211%22%20rx%3D%221%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2232%22%20width%3D%225%22%20height%3D%2216%22%20rx%3D%221%22/%3E%3C/g%3E%20%20%3Cpath%20d%3D%22M22%2015a15%2015%200%200%201%2020%200M27%2020a8%208%200%200%201%2010%200%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%22.85%22%20transform%3D%22translate%280%20-4%29%22/%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--fg:#171b24;--mu:#586071;--bd:#dde1ea;--ac:#2456d6;--on:#fff;--doux:#e9eefc;--ombre:0 1px 2px #1018280d,0 8px 24px #1018280f}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1117;--card:#181c25;--fg:#e9ebf2;--mu:#a4acbd;--bd:#2c3341;--ac:#86a8ff;--on:#0b1020;--doux:#202a45;--ombre:none}}
+:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--fg:#171b24;--mu:#586071;--bd:#dde1ea;--ac:#2456d6;--on:#fff;--champ:#8a93a6;--doux:#e9eefc;--ombre:0 1px 2px #1018280d,0 8px 24px #1018280f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1117;--card:#181c25;--fg:#e9ebf2;--mu:#a4acbd;--bd:#2c3341;--ac:#86a8ff;--on:#0b1020;--champ:#626d84;--doux:#202a45;--ombre:none}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 .page{max-width:1080px;margin:auto;padding:16px}
@@ -18,7 +18,7 @@ h1{font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.0
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats #out>h2:first-child{margin-top:0}}
-input,select,button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg)}
+input,select,button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;background:var(--card);color:var(--fg)}
 button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .carte{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--ombre)}
@@ -32,6 +32,7 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .sugg li{padding:10px;cursor:pointer;border-radius:8px}.sugg li[aria-selected=true],.sugg li:hover{background:var(--doux)}
 .actions{display:flex;flex-wrap:wrap;gap:8px}#go{flex:1 1 100%;order:-1;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}#add,#reset{flex:1}
 .mu{color:var(--mu);font-size:.88rem}
+.lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #etat:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
 @keyframes tourne{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){#etat.charge::before{animation:none}}
@@ -62,11 +63,11 @@ footer{margin-top:24px}
 <form id="form">
 <div id="lieux"></div>
 <div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button><button type="submit" id="go">Comparer les opérateurs</button></div>
+<p id="etat" role="status"></p>
 </form>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
 </section>
 <section id="resultats" aria-label="Résultats">
-<p id="etat" role="status"></p>
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
 <div id="out"></div>
 </section>
@@ -85,7 +86,7 @@ const DEBIT={700:1,800:1,900:1,1800:2,2100:1.5,2600:2,3500:6,26000:6};
 const $=id=>document.getElementById(id), rad=x=>x*Math.PI/180;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
-async function json(url){const r=await fetch(url);if(!r.ok)throw Error('Erreur '+r.status+' du service');return r.json();}
+async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Erreur '+r.status+' du service');return r.json();}
 
 async function chercher(q,limite){
   const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&limit='+limite+'&q='+encodeURIComponent(q));
@@ -118,14 +119,17 @@ function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null}={}){
   <label>Zone<select><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
   <button type="button" class="icone retirer" aria-label="Retirer ce lieu" title="Retirer ce lieu">×</button>`;
   const champ=d.querySelector('.adr'), liste=d.querySelector('.sugg');
-  champ.value=adr;d.querySelector('.poids').value=poids;d.querySelector('select').value=zone;
-  d.querySelector('.retirer').onclick=()=>{d.remove();memoriser();perimer();};
+  champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('select').value=zone;
+  d.querySelector('.retirer').onclick=()=>{
+    const voisin=d.nextElementSibling||d.previousElementSibling;d.remove();memoriser();perimer();
+    (voisin?voisin.querySelector('.adr'):$('add')).focus();
+  };
   d.querySelector('.ici').onclick=()=>{
-    if(!navigator.geolocation){dire('La géolocalisation n’est pas disponible sur ce navigateur.');return;}
+    if(!navigator.geolocation){signaler('La géolocalisation n’est pas disponible sur ce navigateur.');return;}
     dire('Recherche de votre position…',true);
     navigator.geolocation.getCurrentPosition(({coords})=>{
       d.pos={lat:coords.latitude,lon:coords.longitude,label:'Ma position ('+nom+')'};champ.value=d.pos.label;fermer();dire('');memoriser();perimer();
-    },()=>dire('Position indisponible : autorisez la géolocalisation ou saisissez une adresse.'),{timeout:10000});
+    },()=>signaler('Position indisponible : autorisez la géolocalisation ou saisissez une adresse.'),{timeout:10000});
   };
 
   let props=[], actif=-1, attente, tour=0;
@@ -152,6 +156,7 @@ function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null}={}){
     else if(e.key==='Escape')fermer();
   };
   champ.onblur=fermer;
+  d.fermer=fermer;
   $('lieux').append(d);
 }
 
@@ -163,18 +168,25 @@ charger();
 $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':'';};
 const vider=()=>{$('out').textContent='';$('vide').hidden=false;};
-const perimer=()=>{if($('out').childElementCount)dire('Vos lieux ont changé : relancez la comparaison.');};
-$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}charger();vider();dire('');};
+// Message d'erreur : on le fait aussi défiler à l'écran
+const signaler=texte=>{dire(texte);$('etat').scrollIntoView({block:'nearest'});};
+let tache=0;
+const annuler=()=>{tache++;$('go').disabled=false;};
+const perimer=()=>{
+  if(!$('go').disabled&&!$('out').childElementCount)return;
+  annuler();dire('Vos lieux ont changé : relancez la comparaison.');
+};
+$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();vider();dire('');};
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
-json('data/meta.json').then(m=>{$('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR')+'.';}).catch(()=>{});
+json('data/meta.json').then(m=>{$('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR',{timeZone:'UTC'})+'.';}).catch(()=>{});
 
 // Chaque tuile n'est demandée qu'une fois
 const tuiles=new Map();
 function tuile(nom){
   if(!tuiles.has(nom)){
-    const t=fetch(`data/${nom}.json`).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');});
+    const t=fetch(`data/${nom}.json`,{signal:AbortSignal.timeout(20000)}).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');});
     t.catch(()=>tuiles.delete(nom));tuiles.set(nom,t);
   }
   return tuiles.get(nom);
@@ -225,7 +237,7 @@ async function evaluer(p,zone){
   return {zone,rayon,res};
 }
 
-const pct=x=>Math.round(x*100)+' %';
+const indice=x=>Math.round(x*100)+'/100';
 const distance=d=>d<1?Math.max(10,Math.round(d*100)*10)+' m':d.toFixed(1).replace('.',',')+' km';
 const NOMS={'ORANGE':'Orange','SFR':'SFR','BOUYGUES TELECOM':'Bouygues Telecom','FREE MOBILE':'Free Mobile'};
 const nomOp=o=>esc(NOMS[o]||o);
@@ -233,13 +245,17 @@ const nomOp=o=>esc(NOMS[o]||o);
 const tete=tri=>tri.filter(([,s])=>tri[0][1]-s<3).map(([o])=>nomOp(o));
 const puce=(nom,d)=>Number.isFinite(d)?`<span>${nom} à ${distance(d)}</span>`:`<span>pas de ${nom}</span>`;
 
-function afficher(lieux,erreurs){
+function afficher(tous,erreurs){
+  const lieux=tous.filter(l=>Object.keys(l.res).length);
+  erreurs=[...erreurs,...tous.filter(l=>!lieux.includes(l)).map(l=>'Aucune antenne trouvée près de : '+l.label)];
   const total=lieux.reduce((t,l)=>t+l.poids,0), scores={};
   for(const l of lieux)for(const [op,r] of Object.entries(l.res))scores[op]=(scores[op]||0)+r.score*l.poids/total;
   const tri=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
   if(!tri.length)throw Error('Aucune antenne trouvée près de ces adresses.');
   const premiers=tete(tri);
-  const verdict=premiers.length>1?`Au coude à coude : <strong>${premiers.join(', ')}</strong>`:`Meilleur choix estimé : <strong>${premiers[0]}</strong>`;
+  const verdict=premiers.length===1?`Meilleur choix estimé : <strong>${premiers[0]}</strong>`:
+    tri[0][1]<95?`Au coude à coude : <strong>${premiers.join(', ')}</strong>`:
+    `Impossible de départager <strong>${premiers.join(', ')}</strong> : leurs antennes sont proches. La saturation du réseau, qui peut faire la différence, n’est pas estimée.`;
   $('vide').hidden=true;
   $('out').innerHTML=(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
     `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
@@ -251,7 +267,7 @@ function afficher(lieux,erreurs){
         tri.map(([o])=>{
           const r=l.res[o];
           if(!r)return `<div class="op"><strong>${nomOp(o)}</strong><div class="mu">Aucune antenne retenue</div></div>`;
-          return `<div class="op"><strong>${nomOp(o)}</strong><div>couverture ${pct(r.couv)} · débit ${pct(r.deb)}</div>`+
+          return `<div class="op"><strong>${nomOp(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)}</div>`+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
         }).join('')+'</div>';
     }).join('');
@@ -259,24 +275,34 @@ function afficher(lieux,erreurs){
 
 $('form').onsubmit=async e=>{
   e.preventDefault();
+  document.querySelectorAll('.lieu').forEach(d=>d.fermer());
+  annuler();const moi=tache;
   const saisis=lire().filter(l=>l.adr&&l.poids>0);
   vider();
-  if(!saisis.length){dire('Saisissez au moins une adresse.');return;}
+  if(!saisis.length){signaler('Saisissez au moins une adresse.');return;}
   $('go').disabled=true;
   dire('Calcul en cours…',true);
   try{
     // Les lieux sont calculés en parallèle ; une adresse en échec n'arrête pas les autres
     const essais=await Promise.allSettled(saisis.map(async l=>{
-      const p=l.pos||await geocoder(l.adr);
-      return {...l,...p,...await evaluer(p,l.zone)};
+      try{
+        const p=l.pos||await geocoder(l.adr);
+        return {...l,...p,...await evaluer(p,l.zone)};
+      }catch(err){
+        if(err.message.startsWith('Adresse introuvable'))throw err;
+        const injoignable=err instanceof TypeError||err.name==='TimeoutError';
+        throw Error(l.adr+' : '+(injoignable?'service injoignable, réessayez':err.message));
+      }
     }));
+    if(moi!==tache)return;
     const lieux=essais.filter(r=>r.status==='fulfilled').map(r=>r.value);
     const erreurs=essais.filter(r=>r.status==='rejected').map(r=>r.reason.message);
     if(!lieux.length)throw Error(erreurs[0]);
     afficher(lieux,erreurs);dire('');
+    $('etat').innerHTML='<span class="lecteur">Résultats affichés.</span>';
     if(matchMedia('(max-width:899px)').matches)$('resultats').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-  }catch(err){dire('Échec : '+err.message);}
-  $('go').disabled=false;
+  }catch(err){if(moi===tache)signaler('Échec : '+err.message);}
+  if(moi===tache)$('go').disabled=false;
 };
 </script>
 </body>
