@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <title>Quel opérateur chez moi ?</title>
 <meta name="description" content="Comparez les opérateurs mobiles chez vous, au travail et ailleurs, d’après les antennes déclarées à l’ANFR.">
 <meta name="theme-color" content="#ffffff">
@@ -36,13 +38,20 @@
 </nav>
 <section id="france" aria-label="La France entière"><div class="carte vide">Chargement des chiffres…</div></section>
 </main>
+<div id="installation" class="carte" hidden><h2>Gardez le site sous la main</h2><button type="button" id="installer">Installer sur l’écran d’accueil</button></div>
 <footer class="mu">
 <p id="date"></p>
+<p>Pour l’ouvrir comme une application : menu du navigateur, puis « Ajouter à l’écran d’accueil ».</p>
 <p>Noms, couleurs et logos appartiennent aux opérateurs. Ce site n’est lié à aucun d’eux. <a href="confidentialite.html">Confidentialité et données</a></p>
 </footer>
 </div>
 <script src="commun.js"></script>
 <script>
+// Le navigateur signale qu'il peut installer le site comme une application
+let invitation;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invitation=e;$('installation').hidden=false;});
+addEventListener('appinstalled',()=>{$('installation').hidden=true;});
+$('installer').onclick=async()=>{$('installation').hidden=true;await invitation?.prompt();};
 function afficherFrance({france,regions}){
   const poids=repartition(poidsMemorises()), trier=t=>classerTerritoire(t,poids);
   const perso=poidsMemorises().join()!==ORIGINE.join();
@@ -56,7 +65,7 @@ function afficherFrance({france,regions}){
     lignesTerritoire(tri)+`<p class="mu">${france.n.toLocaleString('fr-FR')} communes, ${france.hab.toLocaleString('fr-FR')} habitants.${perso?' Classement selon vos réglages.':''}</p></div><div class="offres-reseau"></div></div>`+
     `<div><h2>Par région</h2><div class="carte"><ul class="regions">${lignes}</ul><p class="mu">Opérateurs en tête et leur note sur 100. Touchez une région pour le détail.</p></div></div>`+
     '<p class="mu methode">Estimation du site d’après les antennes 4G et 5G déclarées à l’ANFR, à la mairie de chaque commune et pondérée par les habitants : les hameaux isolés sont moins bien couverts. Ce ne sont pas les <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">chiffres officiels de l’Arcep</a>.</p>';
-  proposerForfaits($('france').querySelector('.offres-reseau'),teteCles(tri.map(([o,r])=>[o,r.note])));
+  proposerForfaits($('france').querySelector('.offres-reseau'),tri.map(([o,r])=>[o,r.note]));
 }
 (async()=>{
   const meta=await json('data/meta.json').catch(()=>({}));

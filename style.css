@@ -59,13 +59,13 @@ footer a,#out-zone a{color:var(--ac)}
 #etat.erreur,#etat-trajet.erreur,#etat-zone.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
 #trajet h2,#train h2,#zone h2{margin:0 0 4px}#trajet form,#zone form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 #trajet label,#zone label{font-size:.8rem;color:var(--mu)}#trajet .sugg,#zone .sugg{right:0}#trajet p,#zone p{margin:0}
-#carte-trajet{height:320px;border:1px solid var(--bd);border-radius:12px;margin:8px 0 4px;isolation:isolate;color:#171b24;background:#e9ecf2}
+:is(#carte-trajet,.carte-autour){height:320px;border:1px solid var(--bd);border-radius:12px;margin:8px 0 4px;isolation:isolate;color:#171b24;background:#e9ecf2}
 .reseaux-carte{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
 .reseaux-carte button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:4px 6px;font-size:.85rem}
 .reseaux-carte button[aria-pressed=true]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);font-weight:700}
 .leaflet-marker-icon.repere{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#171b24;color:#fff;border:2px solid #fff;font:700 .8rem/1 system-ui,sans-serif;box-shadow:0 1px 4px #0006}
 .legende{display:flex;gap:16px;font-size:.85rem;color:var(--mu);margin:0 0 8px!important}.legende span::before{content:"";display:inline-block;width:18px;height:5px;margin-right:6px;vertical-align:middle;border-radius:3px;background:#12833f}.legende .l-moyen::before{background:#e8890c}.legende .l-faible::before{background:repeating-linear-gradient(90deg,#c4221f 0 5px,transparent 5px 8px)}
-@media (min-width:900px){#carte-trajet{height:420px}.reseaux-carte{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px){:is(#carte-trajet,.carte-autour){height:420px}.reseaux-carte{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #etapes{display:flex;flex-direction:column;gap:10px}#etapes:empty{display:none}
 #trajet .etape{flex:none;display:grid;grid-template-columns:1fr 44px;gap:2px 8px}.etape label{grid-column:1/-1}.etape .sugg{top:100%}
 .frise{position:relative;display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bd);margin:6px 0}
@@ -130,9 +130,16 @@ p.choix{margin:16px 0 0}
 .offres-reseau li>span:nth-child(2){flex:1;min-width:0}.offres-reseau a{display:flex;align-items:center;justify-content:center;min-width:56px;min-height:44px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none}
 .offres-reseau li .badge{flex:none}.offres-reseau p{margin:0}.ancien{color:var(--err)}
 /* Carte assombrie avec le thème sombre, couleurs des routes conservées à peu près */
-:root[data-theme=dark] #carte-trajet{background:#0f1117}
-:root[data-theme=dark] #carte-trajet .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
-:root[data-theme=dark] #carte-trajet .lisere{stroke:#0f1117}
-:root[data-theme=dark] #carte-trajet .leaflet-bar a,:root[data-theme=dark] #carte-trajet .leaflet-control-attribution{background:#181c25;color:#e9ebf2;border-color:#2c3341}
-:root[data-theme=dark] #carte-trajet .leaflet-control-attribution a{color:#86a8ff}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour){background:#0f1117}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .lisere{stroke:#0f1117}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-bar a,:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-control-attribution{background:#181c25;color:#e9ebf2;border-color:#2c3341}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-control-attribution a{color:#86a8ff}
 .partage{margin:12px 0}.partage button{width:100%}.partage p{margin:6px 0 0}.partage p:empty{margin:0}.partage input{width:100%}#recu p{margin:0 0 8px}
+.budget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.budget label{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:.8rem;color:var(--mu)}.budget select{width:100%}
+.signaler ul{margin:4px 0;padding-left:20px}.signaler p{margin:6px 0}a.bouton{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:500}
+.voir-antennes{width:100%;margin-top:8px}.neuf ul{list-style:none;padding:0;margin:6px 0}.neuf li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.neuf p{margin:10px 0 0}.neuf summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.reseaux-carte button small{color:var(--mu)}
+.leaflet-marker-icon.antenne{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--op,#666);border:2px solid #fff;box-shadow:0 0 0 1px #0006;color:var(--sur,#fff);font:700 11px/1 system-ui,sans-serif}
+.leaflet-marker-icon.antenne.cinq{box-shadow:0 0 0 2px #171b24}:root[data-theme=dark] .leaflet-marker-icon.antenne.cinq{box-shadow:0 0 0 2px #fff;border-color:#171b24}
+:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-popup-content-wrapper,:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-popup-tip{background:#181c25;color:#e9ebf2}

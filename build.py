@@ -3,15 +3,30 @@
 Usage : python3 build.py antennes.csv [mesures.csv] [transports.csv]
 Tuile d'antennes : [opérateur, id du support, latitude, longitude, azimuts, [systèmes]].
 Tuile de mesures (data/qos/) : [opérateur, latitude, longitude, débit médian en Mbit/s, nombre].
+Tuile des nouveautés (data/nouveau/) : [opérateur, id du support, latitude, longitude, date, système, 1 si le site est neuf].
 """
 import csv, glob, json, math, os, re, shutil, sys
 from collections import defaultdict
-from datetime import date
+from datetime import date, timedelta
 from statistics import median
 
 BANDES = re.compile(r"\b(700|800|900|1800|2100|2600|3500|26000)\b")
 
+AUJOURDHUI = date.today().isoformat()
+DEPUIS = (date.today() - timedelta(days=31)).isoformat()
+
+
+def jour(texte):
+    """Date ANFR (AAAA-MM-JJ ou JJ/MM/AAAA) au format ISO, ou chaîne vide."""
+    texte = (texte or "").strip()[:10]
+    if re.fullmatch(r"\d\d/\d\d/\d{4}", texte):
+        return f"{texte[6:]}-{texte[3:5]}-{texte[:2]}"
+    return texte if re.fullmatch(r"\d{4}-\d\d-\d\d", texte) else ""
+
+
 tuiles, lues = defaultdict(dict), 0
+# Première mise en service de chaque site, toutes technologies ; les émetteurs récents
+premiere, recents, dates_lues = {}, [], False
 with open(sys.argv[1], encoding="utf-8-sig", newline="") as f:
     sep = ";" if ";" in f.readline() else ","
     f.seek(0)
@@ -20,6 +35,11 @@ with open(sys.argv[1], encoding="utf-8-sig", newline="") as f:
         if (r["statut"] or "").lower() not in ("en service", "techniquement opérationnel"):
             continue
         systeme = r["emr_lb_systeme"] or ""
+        mise = jour(r.get("emr_dt"))
+        dates_lues = dates_lues or bool(mise)
+        support = (r["adm_lb_nom"], r["sup_id"])
+        # Une date manquante vaut « ancien » : la chaîne vide précède toutes les dates
+        premiere[support] = min(mise, premiere.get(support, mise))
         # Seules la 4G et la 5G sont notées : la 2G et la 3G sont en cours d'arrêt
         if not systeme.startswith(("LTE", "5G")) or not BANDES.search(systeme):
             continue
@@ -30,6 +50,8 @@ with open(sys.argv[1], encoding="utf-8-sig", newline="") as f:
         nom = f"{math.floor(lat * 10)}_{math.floor(lon * 10)}"
         cle = (r["adm_lb_nom"], r["sup_id"], round(lat, 5), round(lon, 5), r["list_azimut"] or "")
         tuiles[nom].setdefault(cle, []).append(systeme)
+        if DEPUIS <= mise <= AUJOURDHUI:
+            recents.append((nom, support, [r["adm_lb_nom"], r["sup_id"], round(lat, 5), round(lon, 5), mise, systeme]))
 
 mini = int(os.environ.get("MIN_LIGNES", 500000))
 if lues < mini or not tuiles:
@@ -38,6 +60,15 @@ os.makedirs("site/data", exist_ok=True)
 for nom, antennes in tuiles.items():
     with open(f"site/data/{nom}.json", "w", encoding="utf-8") as f:
         json.dump([[*cle, systemes] for cle, systemes in antennes.items()], f, ensure_ascii=False, separators=(",", ":"))
+
+
+neuves = defaultdict(list)
+for nom, support, emetteur in recents:
+    neuves[nom].append([*emetteur, int(premiere[support] >= DEPUIS)])
+os.makedirs("site/data/nouveau", exist_ok=True)
+for nom, liste in neuves.items():
+    with open(f"site/data/nouveau/{nom}.json", "w", encoding="utf-8") as f:
+        json.dump(liste, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def operateur(nom):
@@ -132,7 +163,12 @@ def lignes_de_train(chemin):
     return {"annee": annee, "lignes": len(liste), "pages": tests[0], "debits": tests[1], "inconnues": sorted(inconnues)[:5]}
 
 
-meta = {"date": date.today().isoformat(), "logos": []}
+meta = {"date": AUJOURDHUI, "logos": []}
+if dates_lues:
+    meta["nouveau"] = {"depuis": DEPUIS}
+    print(len(recents), "émetteurs mis en service depuis le", DEPUIS)
+else:
+    print("::warning::Aucune date de mise en service lue : nouveautés non publiées")
 # Les mesures sont un complément : leur absence n'empêche pas la publication
 if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
     meta["qos"] = mesures(sys.argv[2])

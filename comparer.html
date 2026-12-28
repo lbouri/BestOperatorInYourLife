@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
 <title>Quel opérateur chez moi ?</title>
 <meta name="description" content="Comparez les opérateurs mobiles chez vous, au travail et ailleurs, d’après les antennes déclarées à l’ANFR.">
 <meta name="theme-color" content="#ffffff">
@@ -113,6 +115,7 @@
 </div>
 <script src="calcul.js"></script>
 <script src="commun.js"></script>
+<script src="autour.js"></script>
 <script>
 // Le service d'itinéraire répond par une erreur quand aucune route ne relie les deux points
 async function itineraire(url){
@@ -248,7 +251,7 @@ function choisirMode(nouveau){
   if(mode==='zone')chargerTerritoires().catch(()=>direZone(SANS_TERRITOIRES,'erreur'));
 }
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>choisirMode(b.dataset.mode));
-const vider=()=>{$('out').textContent='';majVide();};
+const vider=()=>{fermerCartesAutour();$('out').textContent='';majVide();};
 // Message d'erreur : on le fait aussi défiler à l'écran
 const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
 let tache=0;
@@ -263,7 +266,8 @@ $('revenir').onclick=mesLieux;
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
-json('data/meta.json').then(m=>{
+const meta=json('data/meta.json');
+meta.then(m=>{
   logos=m.logos||[];
   $('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR',{timeZone:'UTC'})+'.'+
     (m.qos?.points?` Mesures de débit Arcep${m.qos.annee?' '+m.qos.annee:''}.`:'');
@@ -399,9 +403,10 @@ function afficher(tous,erreurs){
           return `<div class="op"><strong>${nomLogo(o)}</strong><div>couverture ${indice(r.couv)} · débit ${indice(r.deb)} · ${r.sites} site${r.sites>1?'s':''} proche${r.sites>1?'s':''}</div>`+
             (!r.mesure?'<div class="mu">Pas de mesure de débit Arcep à proximité</div>':`<div>Mesuré par l’Arcep : <strong>${Math.round(r.mesure.debit)} Mbit/s</strong> <span class="mu">(${r.mesure.n} mesures à moins de 5 km)</span></div>`)+
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
-        }).join('')+'</div></div>';
-    }).join('');
-  if(conviennent.length)proposerForfaits($('out').querySelector('.offres-reseau'),teteCles(conviennent));
+        }).join('')+'</div>'+blocAutour(l)+'</div>';
+    }).join('')+alerterArcep(lieuxFaibles(lieux));
+  installerAutour(lieux);
+  proposerForfaits($('out').querySelector('.offres-reseau'),conviennent);
 }
 
 // Distance à vol d'oiseau entre deux sommets [lon,lat]
@@ -456,7 +461,7 @@ function frise(niveaux,reperes=[]){
   return `<div class="frise" aria-hidden="true">${blocs.map(b=>`<i class="n${b.v}" style="width:${(100*b.l/n).toFixed(2)}%"></i>`).join('')}${reperes.map(f=>`<b style="left:${(100*f).toFixed(2)}%"></b>`).join('')}</div>`;
 }
 
-// La bibliothèque de carte n'est chargée qu'au premier trajet affiché
+// La bibliothèque de carte n'est chargée qu'à la première carte affichée
 let bibliotheque, carte;
 function chargerCarte(){
   bibliotheque??=new Promise((ok,ko)=>{
@@ -468,6 +473,9 @@ function chargerCarte(){
   return bibliotheque;
 }
 const fermerCarte=()=>{carte?.observateur.disconnect();carte?.plan.remove();carte=null;};
+
+const fond=(L,plan)=>L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal'+
+  '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png',{maxZoom:18,attribution:'Fond de carte © IGN'}).addTo(plan);
 
 // Le tracé découpé en tronçons de même niveau : chaque position prend le niveau du point évalué le plus proche.
 // Les points évalués sont mêlés aux sommets, pour qu'une longue ligne droite ne saute aucun d'eux.
@@ -491,8 +499,7 @@ async function dessinerCarte(lieux,route,points,tri){
   let L;try{L=await chargerCarte();}catch{if(moi===tourTrajet)$('carte-trajet').textContent='Carte indisponible pour le moment.';return;}
   if(moi!==tourTrajet)return;
   const plan=L.map('carte-trajet',{scrollWheelZoom:false});plan.attributionControl.setPrefix(false);
-  L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal'+
-    '&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png',{maxZoom:18,attribution:'Fond de carte © IGN'}).addTo(plan);
+  fond(L,plan);
   const trace=route.geometry.coordinates, limites=L.latLngBounds(trace.map(([lon,lat])=>[lat,lon])), couche=L.layerGroup().addTo(plan);
   const cadrer=()=>plan.fitBounds(limites,{padding:[24,24]});
   cadrer();
@@ -506,9 +513,9 @@ async function dessinerCarte(lieux,route,points,tri){
     // Liseré blanc sous le tracé, pour le détacher des routes du fond de carte
     L.polyline(trace.map(([lon,lat])=>[lat,lon]),{color:'#fff',weight:10,interactive:false,className:'lisere'}).addTo(couche);
     blocs.forEach(b=>L.polyline(b.ll,{...TRACES[b.v],weight:6,opacity:1,interactive:false}).addTo(couche));
-    document.querySelectorAll('.reseaux-carte button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===r.op));
+    document.querySelectorAll('#out-trajet .reseaux-carte button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===r.op));
   };
-  document.querySelectorAll('.reseaux-carte button').forEach(b=>b.onclick=()=>montrer(tri.find(r=>r.op===b.dataset.op)));
+  document.querySelectorAll('#out-trajet .reseaux-carte button').forEach(b=>b.onclick=()=>montrer(tri.find(r=>r.op===b.dataset.op)));
   montrer(tri[0]);
   // Calculé pendant qu'un autre onglet est affiché : on recadre quand la carte prend sa taille
   let taille=$('carte-trajet').offsetWidth;
@@ -516,6 +523,10 @@ async function dessinerCarte(lieux,route,points,tri){
   observateur.observe($('carte-trajet'));
   carte={plan,observateur};
 }
+
+// Mauvaise couverture : l'Arcep recueille les signalements
+const alerterArcep=faibles=>`<div class="carte signaler"><h3>Vous captez mal ?</h3>${faibles||''}<p class="mu">Prévenez d’abord votre opérateur, puis signalez-le à l’Arcep, le régulateur : son formulaire demande si vous l’avez contacté.</p>`+
+  '<a class="bouton" href="https://jalerte.arcep.fr/" target="_blank" rel="noopener">Ouvrir « J’alerte l’Arcep »</a></div>';
 
 // Sous chaque résultat : un lien qui le rouvre. Les données sont après le #, que le navigateur n'envoie pas au serveur.
 const partage=note=>`<div class="partage"><button type="button" class="partager">Partager ce résultat</button>${note?`<p class="mu">${note}</p>`:''}<p role="status"></p></div>`;
@@ -542,7 +553,7 @@ function classerTrajet(){
       `<div>Bonne couverture : <strong>${r.bonne}&nbsp;%</strong> du trajet · faible&nbsp;: ${r.faible}&nbsp;% · 5G&nbsp;: ${r.g5}&nbsp;%</div>`+
       (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
     '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible.'+(etapes?' Traits verticaux : les étapes.':'')+' Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p>';
-  proposerForfaits($('out-trajet').querySelector('.offres-reseau'),cles);
+  proposerForfaits($('out-trajet').querySelector('.offres-reseau'),paires);
 }
 
 function afficherTrajet(lieux,route,points,tri){
@@ -560,7 +571,7 @@ function afficherTrajet(lieux,route,points,tri){
     `<div class="reseaux-carte" role="group" aria-label="Réseau affiché sur la carte">${tri.map(r=>`<button type="button" data-op="${esc(r.op)}" aria-pressed="false">${nomLogo(r.op)}</button>`).join('')}</div>`+
     '<div id="carte-trajet" role="region" aria-label="Carte du trajet"></div>'+
     '<p class="legende"><span>bon</span><span class="l-moyen">moyen</span><span class="l-faible">faible</span></p>'+
-    '<div id="rang-trajet"></div></div>'+partage('Le lien contient les lieux du trajet.')+'<div class="offres-reseau"></div>';
+    '<div id="rang-trajet"></div></div>'+partage('Le lien contient les lieux du trajet.')+'<div class="offres-reseau"></div>'+alerterArcep();
   classerTrajet();
 }
 
@@ -718,9 +729,9 @@ function ensemble(choix){
 function montrerLignes(){
   const choix=troncs().map(t=>t.querySelector('select').value).filter(v=>v!=='').map(v=>lignes[+v]);
   if(!choix.length){$('out-train').textContent='';majVide();return;}
-  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]))+partage('')+'<div class="offres-reseau"></div>';
+  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]))+partage('')+'<div class="offres-reseau"></div>'+alerterArcep();
   const notes=meneurs(choix);
-  if(notes.length)proposerForfaits($('out-train').querySelector('.offres-reseau'),teteCles(notes));
+  proposerForfaits($('out-train').querySelector('.offres-reseau'),notes);
   majVide();
   // Avec plusieurs lignes, on reste sur la saisie tant que toutes ne sont pas choisies
   if(choix.length===troncs().length&&matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
@@ -752,9 +763,9 @@ function afficherTerritoire(t,defiler=true){
   $('out-zone').innerHTML=`<h2>Sur le territoire</h2><div class="carte"><h3>${esc(t.nom)}</h3><p class="mu">${GENRES[t.type]} · ${t.n} commune${t.n>1?'s':''} · ${t.hab.toLocaleString('fr-FR')} habitants</p>`+
     `<p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
     `<p class="mu">Calculé avec ${reglage(parts())}.</p>`+lignesTerritoire(tri)+
-    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>';
+    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>'+alerterArcep();
   majVide();
-  proposerForfaits($('out-zone').querySelector('.offres-reseau'),teteCles(paires));
+  proposerForfaits($('out-zone').querySelector('.offres-reseau'),paires);
   if(defiler&&matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 let choixZone=null;

@@ -32,10 +32,10 @@ jobs:
       - name: Calculer les chiffres par territoire et pour la France
         timeout-minutes: 20
         run: node territoires.js || echo "::warning::Chiffres par territoire indisponibles, publication sans eux"
-      - run: cp index.html comparer.html forfaits.html forfaits.json confidentialite.html style.css calcul.js commun.js site/
-      - run: cp -r leaflet site/
+      - run: cp index.html comparer.html forfaits.html changer.html forfaits.json confidentialite.html style.css calcul.js commun.js autour.js manifest.webmanifest site/
+      - run: cp -r leaflet icones site/
       # Une adresse nouvelle à chaque version : le navigateur ne mêle pas nouvelle page et anciens fichiers en cache
-      - run: sed -i -E "s/(style\.css|calcul\.js|commun\.js|forfaits\.json)([\"'])/\1?v=${GITHUB_SHA::7}\2/g" site/*.html
+      - run: sed -i -E "s/(style\.css|calcul\.js|commun\.js|autour\.js|forfaits\.json)([\"'])/\1?v=${GITHUB_SHA::7}\2/g" site/*.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

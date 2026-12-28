@@ -67,17 +67,47 @@ function chargerForfaits(){
   catalogue.catch(()=>{catalogue=null;});
   return catalogue;
 }
-// Sous les résultats : le forfait d'au moins 20 Go le moins cher sur chaque réseau en tête
-async function proposerForfaits(cible,ops){
-  if(!cible)return;
+// Sous les résultats : parmi les réseaux où une offre convient au budget, le mieux noté ; à moins de 3 points, le moins cher
+const CLE_BUDGET='budget-v1', BUDGETS=[0,5,10,15,20,30], VOLUMES=[1,20,100,200];
+let choisi;
+function budgetMemorise(){
+  if(choisi)return choisi;
+  try{const [max,go]=JSON.parse(localStorage.getItem(CLE_BUDGET));if(BUDGETS.includes(max)&&VOLUMES.includes(go))return [max,go];}catch{}
+  return [0,20];
+}
+// classement = [[opérateur, note]] ; max = 0 : sans limite
+function choisirForfaits(marques,classement,max,go){
+  const lignes=classement.filter(([op])=>FICHIERS[op]).map(([op,note])=>({op,note,offre:marques.filter(m=>m.reseau===op)
+    .flatMap(m=>m.offres.filter(o=>o.go>=go&&(!max||o.prix<=max)).map(o=>({m,o}))).sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go)[0]}));
+  const possibles=lignes.filter(l=>l.offre), haut=Math.max(...possibles.map(l=>l.note));
+  return {lignes,choix:possibles.filter(l=>haut-l.note<3).sort((a,b)=>a.offre.o.prix-b.offre.o.prix||b.note-a.note)[0]};
+}
+const decrire=({m,o})=>`${esc(m.nom)}, ${volume(o.go)}, <strong>${euros(o.prix)}</strong>${o.ensuite?` <span class="mu">puis ${esc(o.ensuite)}</span>`:''}`;
+async function proposerForfaits(cible,classement){
+  if(!cible||!classement.some(([op])=>FICHIERS[op]))return;
   let j;try{j=await chargerForfaits();}catch{return;}
-  const lignes=ops.map(op=>{
-    const moins=j.marques.filter(m=>m.reseau===op).flatMap(m=>m.offres.filter(o=>o.go>=20).map(o=>({m,o}))).sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go)[0];
-    return moins?`<li class="${classe(op)}">${badge(op)}<span><strong>${nomOp(op)} dès ${euros(moins.o.prix)}</strong> par mois<br><span class="mu">${esc(moins.m.nom)}, ${volume(moins.o.go)}</span></span><a href="forfaits.html#reseau=${FICHIERS[op]}" aria-label="Voir les forfaits sur le réseau ${nomOp(op)}">Voir</a></li>`:'';
-  }).join('');
-  if(!lignes)return;
-  cible.innerHTML=`<div class="carte"><h3>Forfaits sur ${ops.length>1?'les réseaux':'le réseau'} en tête</h3><ul>${lignes}</ul>`+
-    `<p class="mu">20 Go et plus, prix relevés le ${jour(j.releve)}${ageJours(j.releve)>45?' : à revérifier, ils datent':''}.</p></div>`;
+  const [max,go]=budgetMemorise();
+  const liste=(nom,valeurs,choisie,texte)=>`<select data-budget="${nom}">${valeurs.map(v=>`<option value="${v}"${v===choisie?' selected':''}>${texte(v)}</option>`).join('')}</select>`;
+  cible.innerHTML='<div class="carte"><h3>Forfaits selon votre budget</h3><div class="budget">'+
+    `<label>Maximum par mois ${liste('max',BUDGETS,max,v=>v?v+' €':'Peu importe')}</label>`+
+    `<label>Données, au moins ${liste('go',VOLUMES,go,v=>v+' Go')}</label></div><div class="choix-forfait" aria-live="polite"></div>`+
+    '<p class="mu"><a href="changer.html">Changer d’opérateur en gardant son numéro</a></p></div>';
+  const remplir=()=>{
+    const [max,go]=budgetMemorise(), {lignes,choix}=choisirForfaits(j.marques,classement,max,go);
+    cible.querySelector('.choix-forfait').innerHTML=(!choix?'<p class="verdict">Aucun forfait relevé à ce prix.</p>':
+      `<p class="verdict">Meilleur choix : <strong>${nomOp(choix.op)}</strong> avec ${esc(choix.offre.m.nom)}, <strong>${euros(choix.offre.o.prix)}</strong> par mois</p>`+
+      (choix!==lignes[0]&&!lignes[0].offre?`<p>Le réseau le mieux noté, ${nomOp(lignes[0].op)}, n’a pas d’offre à ce prix.</p>`:''))+
+      '<ul>'+lignes.map(l=>`<li class="${classe(l.op)}">${badge(l.op)}<span><strong>${nomOp(l.op)}</strong><br>${l.offre?decrire(l.offre):'<span class="mu">rien à ce prix</span>'}</span>`+
+        (l.offre?`<a href="forfaits.html#reseau=${FICHIERS[l.op]}" aria-label="Voir les forfaits sur le réseau ${nomOp(l.op)}">Voir</a>`:'')+'</li>').join('')+'</ul>'+
+      `<p class="mu">Réseaux dans l’ordre du classement ; à moins de 3 points d’écart, le moins cher l’emporte. Prix relevés le ${jour(j.releve)}${ageJours(j.releve)>45?' : à revérifier, ils datent':''}.</p>`;
+  };
+  cible.querySelectorAll('select').forEach(s=>s.onchange=()=>{
+    const v=nom=>+cible.querySelector(`[data-budget="${nom}"]`).value;
+    choisi=[v('max'),v('go')];
+    try{localStorage.setItem(CLE_BUDGET,JSON.stringify(choisi));}catch{}
+    remplir();
+  });
+  remplir();
 }
 // Une part non nulle ne doit pas s'afficher « 0 % », ni une part incomplète « 100 % »
 const pourcent=x=>(x>0&&x<1?'&lt;1':x<100&&x>99?'&gt;99':Math.round(x))+'&nbsp;%';

@@ -20,7 +20,11 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
 - Débits mesurés par l'Arcep à proximité.
 - Comparaison le long d'un trajet en voiture, avec jusqu'à 8 étapes et une carte (itinéraire et fond de carte IGN, affichage avec [Leaflet](leaflet/LICENSE)).
-- Sous les résultats : le forfait le moins cher sur le réseau en tête, et un lien pour partager le résultat.
+- Sous les résultats : le forfait qui donne le meilleur réseau pour votre budget, et un lien pour partager le résultat.
+- Sous chaque lieu : la carte des antennes autour, par opérateur, et celles mises en service depuis un mois.
+- Lien vers « J'alerte l'Arcep » en cas de mauvaise couverture.
+- Guide pour changer d'opérateur en gardant son numéro (`changer.html`).
+- Installable sur l'écran d'accueil (`manifest.webmanifest`).
 - Comparaison en train, sur une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
 - Comparaison par département, région ou intercommunalité, calculée commune par commune à la publication (`territoires.js`).
 - Page d’accueil avec le classement en France métropolitaine et par région ; le comparateur est sur `comparer.html`.
@@ -80,7 +84,7 @@ L'estimation est indicative. Elle ignore le relief, les murs et la saturation du
 
 ## Vie privée
 
-Les lieux et le thème choisi sont mémorisés dans le navigateur. Les adresses saisies sont envoyées au service de géocodage de l'IGN. La position de l'appareil n'est demandée que sur clic et n'est pas envoyée à ce service ; les tuiles téléchargées indiquent toutefois à l'hébergeur la zone consultée.
+Les lieux, le budget et le thème choisi sont mémorisés dans le navigateur. Les adresses saisies sont envoyées au service de géocodage de l'IGN. La position de l'appareil n'est demandée que sur clic et n'est pas envoyée à ce service ; les tuiles téléchargées indiquent toutefois à l'hébergeur la zone consultée.
 
 ## Crédits et licence
 
