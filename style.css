@@ -4,7 +4,7 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 .page{max-width:1080px;margin:auto;padding:16px}
 header{display:flex;gap:14px;align-items:center;margin:8px 0 20px}#theme{margin-left:auto;align-self:flex-start}
-#theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:52px;height:52px;flex:none}
+#theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:52px;height:52px;flex:none}.lien-logo{display:flex;flex:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px}
 .onde{opacity:.85;animation:emet 1.8s ease-in-out 3}.onde.loin{animation-delay:.3s}
 body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.charge) .onde.loin{animation-delay:.2s}
 @keyframes emet{0%,100%{opacity:.85}35%{opacity:.15}60%{opacity:1}}
@@ -16,7 +16,7 @@ h1{text-wrap:balance;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;
   header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo titre titre" "logo texte theme";gap:4px 10px}
   header>div{display:contents}header p{grid-area:texte;margin:0;font-size:.9rem}
   h1{grid-area:titre;white-space:nowrap;font-size:min(calc((100vw - 82px) / 14),2rem)}
-  .logo{grid-area:logo;width:40px;height:40px}#theme{grid-area:theme;margin:0;align-self:center}
+  .lien-logo{grid-area:logo}.logo{width:40px;height:40px}#theme{grid-area:theme;margin:0;align-self:center}
 }
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
@@ -124,3 +124,5 @@ p.choix{margin:16px 0 0}
   .choix{flex-direction:row}.choix>a{flex:1}.choix div{flex:2}
   #france{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 20px;align-items:start}.methode{grid-column:1/-1}
 }
+/* comparer.html#train ouvre l'onglet : le saut vers le bloc du même nom ne doit pas cacher le logo */
+#trajet,#train,#zone{scroll-margin-top:100vh}
