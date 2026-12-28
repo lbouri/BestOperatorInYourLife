@@ -540,7 +540,7 @@ function afficherTrajet(depart,arrivee,route,tri){
   $('out-trajet').innerHTML=douteux([depart,arrivee])+`<h2>Sur le trajet</h2><div class="carte"><h3>${esc(depart.label)} → ${esc(arrivee.label)}</h3>`+
     `<p class="mu">En voiture : ${Math.round(route.distance/1000)} km, ${h?h+' h'+(duree%60?' '+duree%60+' min':''):duree+' min'}</p>`+
     tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux)}`+
-      `<div>Bonne couverture : <strong>${r.bonne} %</strong> du trajet · faible : ${r.faible} % · 5G : ${r.g5} %</div>`+
+      `<div>Bonne couverture : <strong>${r.bonne}&nbsp;%</strong> du trajet · faible&nbsp;: ${r.faible}&nbsp;% · 5G&nbsp;: ${r.g5}&nbsp;%</div>`+
       (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
     '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible. Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p></div>';
 }
@@ -610,7 +610,7 @@ function montrerLigne(){
   if(!l){$('out-train').textContent='';majVide();return;}
   const fiable=o=>o[1]>=MINIMUM, tri=Object.entries(l.ops).sort((a,b)=>fiable(b[1])-fiable(a[1])||(b[1][0]??-1)-(a[1][0]??-1)||(b[1][2]??-1)-(a[1][2]??-1));
   $('out-train').innerHTML=`<h2>En train</h2><div class="carte"><h3>${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]} · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
-    tri.map(([op,[pct,n,debit]],i)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${n>=MINIMUM?pct+' %':'–'}</strong></div>`+
+    tri.map(([op,[pct,n,debit]],i)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${n>=MINIMUM?pct+'&nbsp;%':'–'}</strong></div>`+
       `<div class="barre" aria-hidden="true"><i style="width:${n>=MINIMUM?pct:0}%"></i></div><p class="marques">${n>=MINIMUM?n+' tests':'Trop peu de tests ('+n+')'}${debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'}</p></div>`).join('')+
     '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.'+(tri.some(([,o])=>o[2]!==null)?'':' L’Arcep n’y mesure pas le débit.')+'</p></div>';
   majVide();
