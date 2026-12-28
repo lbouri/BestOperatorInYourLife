@@ -5,52 +5,136 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quel opérateur chez moi ?</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--fg:#1b1f24;--bd:#ccd;--ac:#2456d6}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14171c;--fg:#e8eaf0;--bd:#3a4050;--ac:#7ea2ff}}
-body{background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;max-width:720px;margin:auto;padding:16px}
-input,select,button{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}
-.lieu{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.adr{flex:1 1 240px}.poids{width:70px}
-button{cursor:pointer}#go{border-color:var(--ac);color:var(--ac);font-weight:600}
-table{width:100%;border-collapse:collapse;margin-bottom:16px}td,th{border-bottom:1px solid var(--bd);padding:6px;text-align:left}
+:root{color-scheme:light;--bg:#f5f6f9;--card:#fff;--fg:#1b1f24;--mu:#5c6470;--bd:#d5d9e2;--ac:#2456d6;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111318;--card:#1a1e26;--fg:#e8eaf0;--mu:#a3abba;--bd:#343b49;--ac:#7ea2ff;--on:#0d1220}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0}h2{font-size:1.2rem;margin:24px 0 8px}h3{font-size:1rem;margin:0 0 8px}
+input,select,button{font:inherit;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg)}
+button{cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+#go{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
+.carte{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.lieu{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.champ{position:relative;flex:1 1 100%}.adr{width:100%}
+.lieu label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}.poids{width:80px}
+.retirer{margin-left:auto}
+.sugg{position:absolute;z-index:2;left:0;right:0;margin:4px 0 0;padding:0;list-style:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px #0003}
+.sugg li{padding:10px;cursor:pointer}.sugg li[aria-selected=true],.sugg li:hover{background:var(--ac);color:var(--on)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.mu{color:var(--mu);font-size:.9rem}
+.ligne{display:flex;justify-content:space-between;gap:8px}
+.barre{height:8px;border-radius:4px;background:var(--bd);margin:4px 0 10px;overflow:hidden}.barre i{display:block;height:100%;background:var(--ac)}
+.op{border-top:1px solid var(--bd);padding:8px 0}
 </style>
 </head>
 <body>
 <h1>Quel opérateur chez moi ?</h1>
 <p>Saisissez vos lieux de vie et leur priorité (1 à 10). Estimation indicative à partir des antennes déclarées à l’ANFR.</p>
+<form id="form">
 <div id="lieux"></div>
-<button id="add">+ Lieu</button> <button id="go">Comparer</button>
-<div id="out" aria-live="polite"></div>
+<div class="actions"><button type="button" id="add">+ Lieu</button> <button type="submit" id="go">Comparer</button> <button type="button" id="reset">Effacer mes lieux</button></div>
+</form>
+<p class="mu">Vos lieux sont mémorisés sur cet appareil. Les adresses saisies sont envoyées au service de géocodage de l’IGN.</p>
+<p id="etat" role="status"></p>
+<div id="out"></div>
+<details class="mu"><summary>Comment est calculée l’estimation ?</summary>
+<p>Pour chaque lieu, chaque opérateur reçoit une note selon la distance, l’orientation et la fréquence des antennes proches : 70 % pour la couverture, 30 % pour le débit. Le classement pondère les lieux par leur priorité.</p>
+<p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse mesurée. Une antenne proche ne garantit pas la réception.</p>
+</details>
+<p class="mu" id="date"></p>
 <script>
 const PORTEES={700:[2,10],800:[2,10],900:[2,10],1800:[1.2,5],2100:[1,4],2600:[.8,2],3500:[.4,1.2],26000:[.15,0]};
 const DEBIT={700:1,800:1,900:1,1800:2,2100:1.5,2600:2,3500:6,26000:6};
 const $=id=>document.getElementById(id), rad=x=>x*Math.PI/180;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
-function ajouter(nom,poids){
-  const d=document.createElement('div');d.className='lieu';
-  d.innerHTML=`<input class="adr" placeholder="Adresse (${nom})" aria-label="Adresse ${nom}">
-  <input class="poids" type="number" min="1" max="10" value="${poids}" aria-label="Priorité">
-  <select aria-label="Zone"><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select>
-  <button aria-label="Retirer">×</button>`;
-  d.querySelector('button').onclick=()=>d.remove();
-  $('lieux').append(d);
-}
-[['maison',10],['travail',8],['loisir',2]].forEach(x=>ajouter(...x));
-$('add').onclick=()=>ajouter('autre',5);
-
 async function json(url){const r=await fetch(url);if(!r.ok)throw Error('Erreur '+r.status+' du service');return r.json();}
 
+async function chercher(q,limite){
+  const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&limit='+limite+'&q='+encodeURIComponent(q));
+  return j.features.map(f=>{const [lon,lat]=f.geometry.coordinates;return {lat,lon,label:f.properties.label};});
+}
+
 async function geocoder(adresse){
-  const j=await json('https://data.geopf.fr/geocodage/search?limit=1&q='+encodeURIComponent(adresse));
-  const f=j.features[0];if(!f)throw Error('Adresse introuvable : '+adresse);
-  const [lon,lat]=f.geometry.coordinates;return {lat,lon,label:f.properties.label};
+  const [p]=await chercher(adresse,1);if(!p)throw Error('Adresse introuvable : '+adresse);
+  return p;
+}
+
+const CLE='lieux-v1', DEFAUT=[{nom:'maison',poids:10},{nom:'travail',poids:8},{nom:'loisir',poids:2}];
+const lire=()=>[...document.querySelectorAll('.lieu')].map(d=>({
+  nom:d.dataset.nom,adr:d.querySelector('.adr').value.trim(),poids:+d.querySelector('.poids').value,
+  zone:d.querySelector('select').value,pos:d.pos||null,el:d
+}));
+function memoriser(){
+  try{localStorage.setItem(CLE,JSON.stringify(lire().map(({el,...l})=>l)));}catch{}
+}
+
+let numero=0;
+function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null}={}){
+  const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
+  d.innerHTML=`<div class="champ"><input class="adr" placeholder="Adresse (${esc(nom)})" aria-label="Adresse ${esc(nom)}"
+      autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list">
+    <ul class="sugg" id="${id}" role="listbox" hidden></ul></div>
+  <label>Priorité<input class="poids" type="number" min="1" max="10" required></label>
+  <label>Zone<select><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
+  <button type="button" class="retirer" aria-label="Retirer ce lieu">×</button>`;
+  const champ=d.querySelector('.adr'), liste=d.querySelector('.sugg');
+  champ.value=adr;d.querySelector('.poids').value=poids;d.querySelector('select').value=zone;
+  d.querySelector('.retirer').onclick=()=>{d.remove();memoriser();};
+
+  let props=[], actif=-1, attente, tour=0;
+  const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
+  const choisir=i=>{d.pos=props[i];champ.value=props[i].label;fermer();memoriser();};
+  const marquer=()=>[...liste.children].forEach((li,i)=>{
+    li.setAttribute('aria-selected',i===actif);if(i===actif)champ.setAttribute('aria-activedescendant',li.id);
+  });
+  champ.oninput=()=>{
+    d.pos=null;fermer();
+    const q=champ.value.trim(), moi=tour;if(q.length<3)return;
+    attente=setTimeout(async()=>{
+      let trouves;try{trouves=await chercher(q,5);}catch{return;}
+      if(moi!==tour||!trouves.length)return;
+      props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${id}-${i}">${esc(p.label)}</li>`).join('');
+      [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
+      liste.hidden=false;champ.setAttribute('aria-expanded','true');
+    },300);
+  };
+  champ.onkeydown=e=>{
+    if(liste.hidden)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=e.key==='ArrowDown'?(actif+1)%props.length:(actif<=0?props.length:actif)-1;marquer();}
+    else if(e.key==='Enter'&&actif>=0){e.preventDefault();choisir(actif);}
+    else if(e.key==='Escape')fermer();
+  };
+  champ.onblur=fermer;
+  $('lieux').append(d);
+}
+
+function charger(){
+  let l;try{l=JSON.parse(localStorage.getItem(CLE));}catch{}
+  $('lieux').textContent='';(Array.isArray(l)&&l.length?l:DEFAUT).forEach(x=>ajouter(x));
+}
+charger();
+$('add').onclick=()=>{ajouter();memoriser();};
+$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}charger();$('out').textContent='';$('etat').textContent='';};
+$('form').addEventListener('input',memoriser);
+$('form').addEventListener('change',memoriser);
+json('data/meta.json').then(m=>{$('date').textContent='Données ANFR téléchargées le '+new Date(m.date).toLocaleDateString('fr-FR')+'.';}).catch(()=>{});
+
+// Chaque tuile n'est demandée qu'une fois
+const tuiles=new Map();
+function tuile(nom){
+  if(!tuiles.has(nom)){
+    const t=fetch(`data/${nom}.json`).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');});
+    t.catch(()=>tuiles.delete(nom));tuiles.set(nom,t);
+  }
+  return tuiles.get(nom);
 }
 
 async function antennes(p,rayon){
   // Tuiles préparées par build.py, servies par le même site
   const i=Math.floor(p.lat*10), k=Math.floor(p.lon*10), appels=[];
   for(let x=i-2;x<=i+2;x++)for(let y=k-2;y<=k+2;y++)
-    appels.push(fetch(`data/${x}_${y}.json`).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');}));
+    appels.push(tuile(`${x}_${y}`));
   const records=(await Promise.all(appels)).flat();
   const liste=[];
   for(const r of records){
@@ -64,17 +148,17 @@ async function antennes(p,rayon){
     const cap=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*180/Math.PI;
     const az=(String(r.list_azimut||'').match(/\d+(\.\d+)?/g)||[]).map(Number);
     if(d*1000>rayon)continue;
-    liste.push({op:r.adm_lb_nom,b:+b[1],d,cap,az,site:r.sup_id});
+    liste.push({op:r.adm_lb_nom,b:+b[1],d,cap,az,site:r.sup_id,techno:sys.startsWith('5G')?'5G':sys.startsWith('LTE')?'4G':'3G'});
   }
-  return {liste};
+  return liste;
 }
 
 async function evaluer(p,zone){
-  let data=await antennes(p,2000);
-  if(zone==='auto')zone=new Set(data.liste.map(a=>a.site)).size>=8?'ville':'campagne';
-  data=await antennes(p,zone==='ville'?3000:12000);
+  const toutes=await antennes(p,12000);
+  if(zone==='auto')zone=new Set(toutes.filter(a=>a.d<=2).map(a=>a.site)).size>=8?'ville':'campagne';
+  const rayon=zone==='ville'?3:12, proches=toutes.filter(a=>a.d<=rayon);
   const sig={};
-  for(const a of data.liste){
+  for(const a of proches){
     const portee=PORTEES[a.b][zone==='ville'?0:1];if(!portee)continue;
     let s=1/(1+(a.d/portee)**3.5);
     if(a.az.length){
@@ -87,30 +171,54 @@ async function evaluer(p,zone){
   for(const [op,bandes] of Object.entries(sig)){
     const couv=Math.max(...Object.values(bandes));
     const deb=Math.min(1,Object.entries(bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/10);
-    res[op]={couv,deb,score:100*(.7*couv+.3*deb)};
+    const miennes=proches.filter(a=>a.op===op);
+    const plusProche=test=>miennes.filter(test).reduce((m,a)=>Math.min(m,a.d),Infinity);
+    res[op]={couv,deb,score:100*(.7*couv+.3*deb),
+      g4:plusProche(a=>a.techno==='4G'),g5:plusProche(a=>a.techno==='5G'),g35:plusProche(a=>a.techno==='5G'&&a.b===3500)};
   }
-  return {zone,res};
+  return {zone,rayon,res};
 }
 
 const pct=x=>Math.round(x*100)+' %';
-$('go').onclick=async()=>{
-  const saisis=[...document.querySelectorAll('.lieu')].map(d=>{
-    const [a,w]=d.querySelectorAll('input');
-    return {adr:a.value.trim(),poids:+w.value,zone:d.querySelector('select').value};
-  }).filter(l=>l.adr&&l.poids>0);
-  if(!saisis.length){$('out').textContent='Saisissez au moins une adresse.';return;}
-  $('go').disabled=true;$('out').textContent='Calcul en cours…';
+const distance=d=>d<1?Math.max(10,Math.round(d*100)*10)+' m':d.toFixed(1).replace('.',',')+' km';
+const antenne=(nom,d)=>Number.isFinite(d)?`${nom} à ${distance(d)}`:`pas de ${nom}`;
+
+function afficher(lieux){
+  const total=lieux.reduce((t,l)=>t+l.poids,0), scores={};
+  for(const l of lieux)for(const [op,r] of Object.entries(l.res))scores[op]=(scores[op]||0)+r.score*l.poids/total;
+  const tri=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  if(!tri.length)throw Error('Aucune antenne trouvée près de ces adresses.');
+  // Moins de 3 points d'écart : trop proche pour désigner un seul opérateur
+  const tete=tri.filter(([,s])=>tri[0][1]-s<3).map(([o])=>esc(o));
+  const verdict=tete.length>1?`Au coude à coude : <strong>${tete.join(', ')}</strong>`:`Meilleur choix estimé : <strong>${tete[0]}</strong>`;
+  $('out').innerHTML=`<h2>Classement</h2><div class="carte"><p>${verdict}</p>`+
+    tri.map(([o,s],i)=>`<div class="ligne"><span>${i+1}. ${esc(o)}</span><span>${s.toFixed(0)} / 100</span></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`).join('')+
+    '</div><h2>Détail par lieu</h2>'+
+    lieux.map(l=>`<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">Priorité ${l.poids} · zone ${l.zone} · antennes à moins de ${l.rayon} km</p>`+
+      tri.map(([o])=>{
+        const r=l.res[o];
+        if(!r)return `<div class="op"><strong>${esc(o)}</strong><div class="mu">Aucune antenne retenue</div></div>`;
+        return `<div class="op"><strong>${esc(o)}</strong><div>couverture ${pct(r.couv)} · débit ${pct(r.deb)}</div>`+
+          `<div class="mu">${antenne('4G',r.g4)} · ${antenne('5G',r.g5)}${Number.isFinite(r.g35)?` · 5G 3,5 GHz à ${distance(r.g35)}`:''}</div></div>`;
+      }).join('')+'</div>').join('');
+}
+
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const saisis=lire().filter(l=>l.adr&&l.poids>0);
+  $('out').textContent='';
+  if(!saisis.length){$('etat').textContent='Saisissez au moins une adresse.';return;}
+  $('go').disabled=true;
   try{
     const lieux=[];
-    for(const l of saisis){const p=await geocoder(l.adr);lieux.push({...l,...p,...await evaluer(p,l.zone)});}
-    const total=lieux.reduce((t,l)=>t+l.poids,0), scores={};
-    for(const l of lieux)for(const [op,r] of Object.entries(l.res))scores[op]=(scores[op]||0)+r.score*l.poids/total;
-    const tri=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
-    if(!tri.length)throw Error('Aucune antenne trouvée près de ces adresses.');
-    $('out').innerHTML='<h2>Classement</h2><table>'+tri.map(([o,s],i)=>`<tr><td>${i+1}. ${esc(o)}</td><td>${s.toFixed(0)} / 100</td></tr>`).join('')+'</table>'+
-      lieux.map(l=>`<h3>${esc(l.label)} (${l.zone})</h3><table><tr><th>Opérateur</th><th>Couverture</th><th>Débit</th></tr>`+
-      tri.map(([o])=>{const r=l.res[o]||{couv:0,deb:0};return `<tr><td>${esc(o)}</td><td>${pct(r.couv)}</td><td>${pct(r.deb)}</td></tr>`}).join('')+'</table>').join('');
-  }catch(e){$('out').textContent='Échec : '+e.message;}
+    for(const [i,l] of saisis.entries()){
+      $('etat').textContent=`Calcul du lieu ${i+1} sur ${saisis.length}…`;
+      const p=l.pos||await geocoder(l.adr);
+      lieux.push({...l,...p,...await evaluer(p,l.zone)});
+    }
+    afficher(lieux);$('etat').textContent='';
+    $('out').scrollIntoView({behavior:'smooth'});
+  }catch(err){$('etat').textContent='Échec : '+err.message;}
   $('go').disabled=false;
 };
 </script>

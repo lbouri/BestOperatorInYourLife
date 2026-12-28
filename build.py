@@ -1,5 +1,6 @@
 """Découpe le CSV ANFR en petites tuiles JSON de 0,1 degré (site/data/)."""
 import csv, json, math, os, sys
+from datetime import date
 from collections import defaultdict
 
 tuiles, lues = defaultdict(list), 0
@@ -26,4 +27,6 @@ os.makedirs("site/data", exist_ok=True)
 for nom, liste in tuiles.items():
     with open(f"site/data/{nom}.json", "w", encoding="utf-8") as f:
         json.dump(liste, f, ensure_ascii=False, separators=(",", ":"))
+with open("site/data/meta.json", "w", encoding="utf-8") as f:
+    json.dump({"date": date.today().isoformat()}, f)
 print(lues, "lignes,", len(tuiles), "tuiles")
