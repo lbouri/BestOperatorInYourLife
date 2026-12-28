@@ -120,6 +120,8 @@ async function itineraire(url){
 
 
 // Adresses et lieux nommés (mairie, gare…) ; les intercommunalités, départements et régions n'ont pas de point utile
+// Comparaison de noms sans accents, traits d'union ni majuscules
+const nu=t=>String(t).normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[-’' ]+/g,' ').trim().toLowerCase();
 async function chercher(q,limite){
   const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&limit=10&q='+encodeURIComponent(q));
   const trouves=j.features.filter(f=>![f.properties.category].flat().some(c=>c==='epci'||c==='département'||c==='région')).map(f=>{
@@ -128,7 +130,9 @@ async function chercher(q,limite){
       x.label||[un(x.toponym||x.name),[un(x.postcode),un(x.city)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const cle=un(x.toponym||x.name)+'|'+un(x.citycode);
     // À score voisin, l'adresse l'emporte : pour une commune, elle vise le bourg plutôt que le centre géométrique
-    return {lat,lon,label,cle,score:x.score??1,rang:(x.score??1)+(x._type==='address'?.05:0)};
+    // Un nom de commune saisi seul désigne la commune, pas un lieu-dit ou une rue homonyme ailleurs
+    const commune=x.type==='municipality'&&nu(x.name)===nu(q);
+    return {lat,lon,label,cle,score:x.score??1,rang:(x.score??1)+(x._type==='address'?.05:0)+(commune?.1:0)};
   }).sort((a,b)=>b.rang-a.rang);
   return trouves.filter((p,i)=>trouves.findIndex(q=>q.cle===p.cle)===i).slice(0,limite);
 }
