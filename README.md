@@ -77,5 +77,5 @@ Les lieux et le thème choisi sont mémorisés dans le navigateur. Les adresses 
 ## Crédits et licence
 
 - Projet d'origine : [WalWarz/BestOperatorInYourLife](https://github.com/walwarz/BestOperatorInYourLife).
-- Données des antennes : [ANFR](https://data.anfr.fr/). Mesures de débit : [Arcep, Mon Réseau Mobile](https://www.data.gouv.fr/datasets/mon-reseau-mobile), Licence Ouverte. Géocodage : Géoplateforme de l'IGN.
+- Données des antennes : [ANFR](https://data.anfr.fr/). Mesures de débit : [Arcep, Mon Réseau Mobile](https://data.arcep.fr/mobile/mesures_qualite_arcep/index.html), Licence Ouverte. Géocodage : Géoplateforme de l'IGN.
 - Les contributions de lbouri sont sous licence MIT. Le code d'origine n'a pas de licence à ce jour : voir [LICENSE](LICENSE) pour la portée exacte.
