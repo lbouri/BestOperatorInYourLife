@@ -17,7 +17,8 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Suggestions d'adresses ou position de l'appareil.
 - Classement général et meilleur opérateur pour chaque lieu.
 - Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
-- Adapté au téléphone, à la tablette et à l'ordinateur, en thème clair ou sombre.
+- Adapté au téléphone, à la tablette et à l'ordinateur.
+- Thème clair par défaut, thème sombre au choix (bouton en haut à droite).
 - Aucun compte, aucun serveur applicatif.
 
 ## Comment ça marche
@@ -66,7 +67,7 @@ L'estimation est indicative. Elle ignore le relief, les murs et la saturation du
 
 ## Vie privée
 
-Les lieux sont mémorisés dans le navigateur. Les adresses saisies sont envoyées au service de géocodage de l'IGN. La position de l'appareil n'est demandée que sur clic et n'est pas envoyée à ce service ; les tuiles téléchargées indiquent toutefois à l'hébergeur la zone consultée.
+Les lieux et le thème choisi sont mémorisés dans le navigateur. Les adresses saisies sont envoyées au service de géocodage de l'IGN. La position de l'appareil n'est demandée que sur clic et n'est pas envoyée à ce service ; les tuiles téléchargées indiquent toutefois à l'hébergeur la zone consultée.
 
 ## Crédits et licence
 
