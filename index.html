@@ -24,7 +24,7 @@ body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.ch
 h1{font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats #out>h2:first-child{margin-top:0}}
+@media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats>div>h2:first-child{margin-top:0}}
 input,select,button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;background:var(--card);color:var(--fg)}
 button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
@@ -61,25 +61,31 @@ img.badge{background:#fff;object-fit:contain;padding:2px}
 .titre{flex-basis:100%;line-height:1.2}
 footer a{color:var(--ac)}
 #etat.erreur,#etat-trajet.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
-#trajet summary{cursor:pointer;font-weight:600;min-height:32px}#trajet form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#trajet h2,#train h2{margin:0 0 4px}#trajet form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 #trajet label{font-size:.8rem;color:var(--mu)}#trajet .sugg{right:0}#trajet p{margin:0}
 .frise{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bd);margin:6px 0}
 .frise i{display:block;height:100%;background:var(--op,var(--ac))}.frise .n1{opacity:.45}
 .frise .n0{background:repeating-linear-gradient(45deg,var(--err) 0 3px,transparent 3px 6px)}
 .lignes-train{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-#train summary{cursor:pointer;font-weight:600;min-height:32px}#train label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}#train p{margin:0}#train select{width:100%}
-@media(min-width:1100px){
-  .page{max-width:1280px}
-  .rangs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#train label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}#train p{margin:0}#train select{width:100%}
+@media(min-width:900px){
+  .rangs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .rangs>div{border:1px solid var(--bd);border-top:4px solid var(--op,var(--ac));border-radius:12px;padding:12px}
   .rangs .ligne{flex-direction:column}.rangs .ligne>strong{font-size:1.6rem}.rangs .barre{margin-bottom:8px}.rangs .faible,.rangs .marques{margin:0}
   .rangs .ligne>.nom{align-self:stretch;min-height:56px}
+}
+@media(min-width:1100px){
+  .page{max-width:1280px}
+  .rangs{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
   .vide ol{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 }
 @media(min-width:900px) and (pointer:fine){
   .lieu{padding:10px 14px;gap:6px 8px}.lieu input,.lieu select,.lieu button{min-height:38px;padding-block:4px}.indispensable{min-height:28px!important}
 }
+.modes{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--doux)}
+.modes button{flex:1;border-color:transparent;background:transparent;padding-inline:4px}
+.modes button[aria-pressed=true]{background:var(--card);border-color:var(--champ);font-weight:700}
 footer{margin-top:24px}
 </style>
 </head>
@@ -100,13 +106,21 @@ footer{margin-top:24px}
 </button>
 </header>
 <main class="grille">
-<section aria-label="Vos lieux">
+<section aria-label="Votre recherche">
+<div class="modes" role="group" aria-label="Type de comparaison">
+<button type="button" data-mode="lieux" aria-pressed="true">Mes lieux</button>
+<button type="button" data-mode="trajet" aria-pressed="false">En voiture</button>
+<button type="button" data-mode="train" aria-pressed="false">En train</button>
+</div>
+<div id="p-lieux">
 <form id="form">
 <div id="lieux"></div>
 <div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button><button type="submit" id="go">Comparer les opérateurs</button></div>
 <p id="etat" role="status"></p>
 </form>
-<details class="carte" id="trajet"><summary>Comparer sur un trajet en voiture</summary>
+<p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
+</div>
+<div class="carte" id="trajet" hidden><h2>Trajet en voiture</h2>
 <form id="form-trajet">
 <div class="champ"><label for="depart">Départ</label>
 <input class="adr" id="depart" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-depart" aria-autocomplete="list">
@@ -116,20 +130,19 @@ footer{margin-top:24px}
 <ul class="sugg" id="sugg-arrivee" role="listbox" hidden></ul></div>
 <button type="submit" id="go-trajet">Comparer sur ce trajet</button>
 <p id="etat-trajet" role="status"></p>
-</form></details>
-<details class="carte" id="train"><summary>Comparer sur une ligne de train</summary>
+</form></div>
+<div class="carte" id="train" hidden><h2>Ligne de train</h2>
 <div class="lignes-train">
 <label>Ville ou nom de ligne<input type="search" id="filtre-train" autocomplete="off" placeholder="ex. Rennes"></label>
 <label>Ligne<select id="ligne" disabled><option value="">Chargement…</option></select></label>
 <p id="etat-train" class="mu" role="status"></p>
-</div></details>
-<p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
+</div></div>
 </section>
 <section id="resultats" aria-label="Résultats">
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
 <div id="out"></div>
-<div id="out-trajet"></div>
-<div id="out-train"></div>
+<div id="out-trajet" hidden></div>
+<div id="out-train" hidden></div>
 </section>
 </main>
 <footer class="mu">
@@ -250,7 +263,20 @@ $('theme').onclick=()=>{
 };
 $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
-const majVide=()=>{$('vide').hidden=['out','out-trajet','out-train'].some(id=>$(id).childElementCount);};
+const MODES={lieux:{sortie:'out',panneau:'p-lieux',aide:null},
+  trajet:{sortie:'out-trajet',panneau:'trajet',aide:'Saisissez un départ et une arrivée pour voir la couverture le long du trajet.'},
+  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ligne pour comparer les mesures de chaque opérateur.'}};
+let mode='lieux';
+const aideLieux=$('vide').innerHTML;
+const majVide=()=>{$('vide').hidden=$(MODES[mode].sortie).childElementCount>0;};
+function choisirMode(nouveau){
+  mode=nouveau;
+  for(const [nom,m] of Object.entries(MODES)){$(m.panneau).hidden=$(m.sortie).hidden=nom!==mode;}
+  document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('vide').innerHTML=MODES[mode].aide||aideLieux;majVide();
+  if(mode==='train')chargerLignes();
+}
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>choisirMode(b.dataset.mode));
 const vider=()=>{$('out').textContent='';majVide();};
 // Message d'erreur : on le fait aussi défiler à l'écran
 const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
@@ -260,7 +286,7 @@ const perimer=()=>{
   if(!$('go').disabled&&!$('out').childElementCount)return;
   annuler();dire('Vos lieux ont changé : relancez la comparaison.');
 };
-$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();bouts.forEach(b=>{b.champ.value='';b.pos=null;});effacerTrajet();$('filtre-train').value='';if(lignes){lister();montrerLigne();}vider();dire('');};
+$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();vider();dire('');};
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
@@ -532,15 +558,15 @@ $('form-trajet').onsubmit=async e=>{
 const TYPES={tgv:'TGV',tgv_internationaux:'TGV internationaux',intercites_ter:'Intercités et TER',transiliens_rer:'RER et Transilien',metros:'Métro'};
 const simple=t=>t.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 let lignes;
-// La liste n'est téléchargée qu'à la première ouverture
-$('train').addEventListener('toggle',async()=>{
-  if(!$('train').open||lignes)return;
+// La liste n'est téléchargée qu'à la première ouverture de l'onglet
+async function chargerLignes(){
+  if(lignes)return;
   try{
     lignes=await json('data/trains.json');
     if(!lignes.length)throw Error('vide');
     $('etat-train').textContent='';$('ligne').disabled=false;lister();
   }catch{lignes=null;$('ligne').innerHTML='<option value="">Indisponible</option>';$('etat-train').textContent='Les mesures en train sont indisponibles pour le moment.';}
-});
+}
 function lister(){
   const mots=simple($('filtre-train').value).split(/\s+/).filter(Boolean);
   const gardees=lignes.map((l,i)=>[l,i]).filter(([l])=>mots.every(m=>simple(TYPES[l.type]+' '+l.nom).includes(m)));
