@@ -37,24 +37,14 @@
 <button type="button" data-mode="zone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Territoire</button>
 </div>
 <div id="p-lieux">
+<div id="recu" class="carte alerte" hidden><p>Lieux reçus par un lien. Vos lieux enregistrés ne changent pas.</p><button type="button" id="revenir">Revenir à mes lieux</button></div>
 <form id="form">
 <div id="lieux"></div>
 <div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button><button type="submit" id="go">Comparer les opérateurs</button></div>
 <p id="etat" role="status"></p>
 </form>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
-<div class="carte reglages" role="group" aria-labelledby="t-reglages"><h2 id="t-reglages">Ce qui compte pour vous</h2>
-<label for="w-couv">Couverture <output id="o-couv" for="w-couv">60&nbsp;%</output></label>
-<input type="range" id="w-couv" min="0" max="100" step="5" value="60" aria-describedby="a-couv">
-<p class="mu" id="a-couv">Capter là où vous êtes.</p>
-<label for="w-deb">Débit <output id="o-deb" for="w-deb">25&nbsp;%</output></label>
-<input type="range" id="w-deb" min="0" max="100" step="5" value="25" aria-describedby="a-deb">
-<p class="mu" id="a-deb">Plus de fréquences disponibles, donc potentiellement plus rapide.</p>
-<label for="w-dens">Densité <output id="o-dens" for="w-dens">15&nbsp;%</output></label>
-<input type="range" id="w-dens" min="0" max="100" step="5" value="15" aria-describedby="a-dens">
-<p class="mu" id="a-dens">Plus de sites d’antennes autour de vous.</p>
-<p id="etat-reglages" class="mu" role="status"></p>
-<button type="button" id="defaut">Revenir à 60 / 25 / 15</button></div>
+
 </div>
 <div class="carte" id="trajet" hidden><h2>Trajet en voiture</h2>
 <form id="form-trajet">
@@ -87,6 +77,18 @@
 <button type="submit" id="go-zone">Voir ce territoire</button>
 <p id="etat-zone" role="status"></p>
 </form></div>
+<div class="carte reglages" id="reglages" role="group" aria-labelledby="t-reglages"><h2 id="t-reglages">Ce qui compte pour vous</h2>
+<label for="w-couv">Couverture <output id="o-couv" for="w-couv">60&nbsp;%</output></label>
+<input type="range" id="w-couv" min="0" max="100" step="5" value="60" aria-describedby="a-couv">
+<p class="mu" id="a-couv">Capter là où vous êtes.</p>
+<label for="w-deb">Débit <output id="o-deb" for="w-deb">25&nbsp;%</output></label>
+<input type="range" id="w-deb" min="0" max="100" step="5" value="25" aria-describedby="a-deb">
+<p class="mu" id="a-deb">Plus de fréquences disponibles, donc potentiellement plus rapide.</p>
+<label for="w-dens">Densité <output id="o-dens" for="w-dens">15&nbsp;%</output></label>
+<input type="range" id="w-dens" min="0" max="100" step="5" value="15" aria-describedby="a-dens">
+<p class="mu" id="a-dens">Plus de sites d’antennes autour de vous.</p>
+<p id="etat-reglages" class="mu" role="status"></p>
+<button type="button" id="defaut">Revenir à 60 / 25 / 15</button></div>
 </section>
 <section id="resultats" aria-label="Résultats">
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
@@ -98,7 +100,7 @@
 </main>
 <footer class="mu">
 <details><summary>Comment est calculée l’estimation&nbsp;?</summary>
-<p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (meilleure antenne selon la distance, l’orientation et la fréquence), le débit (variété des bandes) et la densité (nombre de sites comparé au mieux équipé). Ils comptent au départ pour 60 %, 25 % et 15 % ; les curseurs de « Mes lieux » changent cette répartition. Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
+<p>Seules la 4G et la 5G comptent. Pour chaque lieu, la note réunit la couverture (meilleure antenne selon la distance, l’orientation et la fréquence), le débit (variété des bandes) et la densité (nombre de sites comparé au mieux équipé). Ils comptent au départ pour 60 %, 25 % et 15 % ; les curseurs « Ce qui compte pour vous » changent cette répartition, pour vos lieux, les trajets en voiture et les territoires. Le classement pondère les lieux par leur priorité. Sous 3 points d’écart, les opérateurs sont donnés au coude à coude.</p>
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
 <p>En train, les chiffres sont des mesures de l’Arcep à bord, pas une estimation.</p>
@@ -114,7 +116,7 @@
 <script>
 // Le service d'itinéraire répond par une erreur quand aucune route ne relie les deux points
 async function itineraire(url){
-  const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
+  const r=await obtenir(url,20000);
   if(r.ok)return r.json();
   if(/no path/i.test(await r.text()))throw Error('aucune route entre ces points (une traversée maritime, par exemple).');
   throw Error('Erreur '+r.status+' du service');
@@ -155,7 +157,9 @@ const lire=()=>[...document.querySelectorAll('.lieu')].map(d=>({
   nom:d.dataset.nom,adr:d.querySelector('.adr').value.trim(),poids:+d.querySelector('.poids').value,
   zone:d.querySelector('select').value,requis:d.querySelector('.requis').checked,pos:d.pos||null,el:d
 }));
+let recu=false;
 function memoriser(){
+  if(recu)return;
   try{localStorage.setItem(CLE,JSON.stringify(lire().map(({el,...l})=>l)));}catch{}
 }
 
@@ -237,6 +241,7 @@ const majVide=()=>{$('vide').hidden=$(MODES[mode].sortie).childElementCount>0;};
 function choisirMode(nouveau){
   mode=nouveau;
   for(const [nom,m] of Object.entries(MODES)){$(m.panneau).hidden=$(m.sortie).hidden=nom!==mode;}
+  $('reglages').hidden=mode==='train';
   document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('vide').innerHTML=MODES[mode].aide||aideLieux;majVide();
   if(mode==='train')chargerLignes();
@@ -252,7 +257,9 @@ const perimer=()=>{
   if(!$('go').disabled&&!$('out').childElementCount)return;
   annuler();dire('Vos lieux ont changé : relancez la comparaison.');
 };
-$('reset').onclick=()=>{try{localStorage.removeItem(CLE);}catch{}annuler();charger();vider();dire('');};
+function mesLieux(){recu=false;$('recu').hidden=true;annuler();charger();vider();dire('');}
+$('reset').onclick=()=>{if(!recu)try{localStorage.removeItem(CLE);}catch{}mesLieux();};
+$('revenir').onclick=mesLieux;
 $('form').addEventListener('input',perimer);
 $('form').addEventListener('input',memoriser);
 $('form').addEventListener('change',memoriser);
@@ -266,7 +273,7 @@ json('data/meta.json').then(m=>{
 const tuiles=new Map();
 function tuile(nom){
   if(!tuiles.has(nom)){
-    const t=fetch(`data/${nom}.json`,{signal:AbortSignal.timeout(20000)}).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');});
+    const t=obtenir(`data/${nom}.json`,20000).then(r=>{if(r.ok)return r.json();if(r.status===404)return [];throw Error('Données indisponibles ('+r.status+')');});
     t.catch(()=>tuiles.delete(nom));tuiles.set(nom,t);
   }
   return tuiles.get(nom);
@@ -287,13 +294,11 @@ async function evaluer(p,zone){
   if(zone==='auto')ville=partVille(await antennes(p,2));
   const rayon=ville<1?12:3, proches=await antennes(p,rayon);
   const sig=signaux(proches,ville);
-  // Densité : total des signaux par site, rapporté à l'opérateur le mieux équipé ici
-  const somme=o=>Object.values(o.sites).reduce((t,s)=>t+s,0), maxi=Math.max(0,...Object.values(sig).map(somme));
-  const res={};
+  const dens=densites(sig), res={};
   for(const [op,o] of Object.entries(sig)){
     const couv=Math.max(...Object.values(o.bandes));
     const deb=debitDe(o);
-    const densite=maxi?somme(o)/maxi:0;
+    const densite=dens[op];
     const miennes=proches.filter(a=>a.op===op);
     const plusProche=test=>miennes.filter(test).reduce((m,a)=>Math.min(m,a.d),Infinity);
     res[op]={couv,deb,densite,sites:Object.values(o.sites).filter(s=>s>=.3).length,
@@ -332,13 +337,9 @@ const NOTES={'SFR':'Rachat par les trois autres opérateurs signé, en attente d
 const puce=(nom,d)=>Number.isFinite(d)?`<span>${nom} à ${distance(d)}</span>`:`<span>pas de ${nom}</span>`;
 
 // Importance de chaque critère, réglée par l'utilisateur et gardée sur l'appareil
-const CRITERES=['couv','deb','dens'], NOMS_CRITERES=['couverture','débit','densité'], ORIGINE=[60,25,15], CLE_POIDS='poids-v1';
-function parts(){
-  let v=CRITERES.map(k=>+$('w-'+k).value);
-  if(!v.some(x=>x))v=ORIGINE;
-  const total=v[0]+v[1]+v[2];
-  return v.map(x=>x/total);
-}
+const CRITERES=['couv','deb','dens'], NOMS_CRITERES=['couverture','débit','densité'];
+const parts=()=>repartition(CRITERES.map(k=>+$('w-'+k).value));
+const reglage=p=>arrondis(p).map((x,i)=>NOMS_CRITERES[i]+' '+x+'&nbsp;%').join(', ');
 // Pourcentages entiers dont la somme fait 100
 function arrondis(p){
   const bas=p.map(x=>Math.floor(100*x+1e-9));
@@ -354,13 +355,12 @@ let dernier;
 function reclasser(){
   majReglages();
   try{localStorage.setItem(CLE_POIDS,JSON.stringify(CRITERES.map(k=>+$('w-'+k).value)));}catch{}
-  // Le classement affiché suit les curseurs, sans rien retélécharger
+  // Les classements affichés suivent les curseurs, sans rien retélécharger
   if(dernier&&$('out').childElementCount)afficher(...dernier);
+  classerTrajet();
+  if(choixZone&&$('out-zone').childElementCount)afficherTerritoire(choixZone,false);
 }
-try{
-  const v=JSON.parse(localStorage.getItem(CLE_POIDS));
-  if(Array.isArray(v))CRITERES.forEach((k,i)=>{if(Number.isFinite(v[i]))$('w-'+k).value=v[i];});
-}catch{}
+poidsMemorises().forEach((v,i)=>{$('w-'+CRITERES[i]).value=v;});
 majReglages();
 CRITERES.forEach(k=>$('w-'+k).oninput=reclasser);
 $('defaut').onclick=()=>{CRITERES.forEach((k,i)=>{$('w-'+k).value=ORIGINE[i];});reclasser();};
@@ -368,7 +368,7 @@ $('defaut').onclick=()=>{CRITERES.forEach((k,i)=>{$('w-'+k).value=ORIGINE[i];});
 function afficher(tous,erreurs){
   dernier=[tous,erreurs];
   const [pc,pd,pn]=parts();
-  for(const l of tous)for(const r of Object.values(l.res))r.score=100*(pc*r.couv+pd*r.deb+pn*r.densite);
+  for(const l of tous)for(const r of Object.values(l.res))r.score=noter(r,[pc,pd,pn]);
   const lieux=tous.filter(l=>Object.keys(l.res).length);
   erreurs=[...erreurs,...tous.filter(l=>!lieux.includes(l)).map(l=>'Aucune antenne trouvée près de : '+l.label)];
   const total=lieux.reduce((t,l)=>t+l.poids,0), scores={};
@@ -385,11 +385,11 @@ function afficher(tous,erreurs){
     `Impossible de départager <strong>${premiers.join(', ')}</strong> : leurs antennes sont proches. La saturation du réseau, qui peut faire la différence, n’est pas estimée.`;
   $('vide').hidden=true;
   $('out').innerHTML=douteux(tous)+(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
-    `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p><p class="mu">Calculé avec ${arrondis([pc,pd,pn]).map((x,i)=>NOMS_CRITERES[i]+' '+x+'&nbsp;%').join(', ')}.</p>`+
+    `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p><p class="mu">Calculé avec ${reglage([pc,pd,pn])}.</p>`+
     '<div class="rangs">'+tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
       (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
       (MARQUES[o]?`<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o])}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details>`:'')+'</div>').join('')+
-    '</div></div><h2>Détail par lieu</h2>'+
+    '</div></div>'+partage('Le lien contient vos adresses.')+'<div class="offres-reseau"></div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
       return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone} · rayon ${l.rayon} km</p><div class="ops">`+
@@ -401,6 +401,7 @@ function afficher(tous,erreurs){
             `<div class="puces">${puce('4G',r.g4)}${puce('5G',r.g5)}${Number.isFinite(r.g35)?puce('5G 3,5 GHz',r.g35):''}</div></div>`;
         }).join('')+'</div></div>';
     }).join('');
+  if(conviennent.length)proposerForfaits($('out').querySelector('.offres-reseau'),teteCles(conviennent));
 }
 
 // Distance à vol d'oiseau entre deux sommets [lon,lat]
@@ -430,8 +431,10 @@ async function evaluerTrajet(points,suivre=()=>true){
     parPoint.push(signaux(await antennes(p,ville<1?12:3),ville));
   }
   const ops=[...new Set(parPoint.flatMap(Object.keys))];
+  const dens=parPoint.map(densites);
   return ops.map(op=>{
-    const suite=parPoint.map(sig=>{const o=sig[op];return o?{couv:Math.max(...Object.values(o.bandes)),deb:debitDe(o),g5:o.g5}:{couv:0,deb:0,g5:0};});
+    const suite=parPoint.map((sig,i)=>{const o=sig[op];return o?{couv:Math.max(...Object.values(o.bandes)),deb:debitDe(o),g5:o.g5,densite:dens[i][op]}:{couv:0,deb:0,g5:0,densite:0};});
+    const moyenne=cle=>suite.reduce((t,x)=>t+x[cle],0)/suite.length;
     const part=test=>Math.round(100*suite.filter(test).length/suite.length);
     const faibles=[];
     suite.forEach((x,i)=>{
@@ -440,10 +443,10 @@ async function evaluerTrajet(points,suivre=()=>true){
       if(dernier&&dernier.fin===i-1)dernier.fin=i;else faibles.push({debut:i,fin:i});
     });
     return {op,niveaux:suite.map(x=>niveau(x.couv)),bonne:part(x=>niveau(x.couv)===2),faible:part(x=>!niveau(x.couv)),
-      g5:part(x=>x.g5>=SEUIL/100),note:100*suite.reduce((t,x)=>t+.7*x.couv+.3*x.deb,0)/suite.length,
+      g5:part(x=>x.g5>=SEUIL/100),couv:moyenne('couv'),deb:moyenne('deb'),densite:moyenne('densite'),
       passages:faibles.sort((a,b)=>(b.fin-b.debut)-(a.fin-a.debut)).slice(0,3).sort((a,b)=>a.debut-b.debut)
         .map(f=>[Math.round(points[f.debut].km),Math.round(points[f.fin].km)])};
-  }).sort((a,b)=>b.note-a.note);
+  });
 }
 
 // Bande du trajet : couleur de l'opérateur, plus pâle si moyen, hachures si faible
@@ -501,7 +504,7 @@ async function dessinerCarte(lieux,route,points,tri){
     couche.clearLayers();
     const blocs=troncons(trace,points,r.niveaux);
     // Liseré blanc sous le tracé, pour le détacher des routes du fond de carte
-    L.polyline(trace.map(([lon,lat])=>[lat,lon]),{color:'#fff',weight:10,interactive:false}).addTo(couche);
+    L.polyline(trace.map(([lon,lat])=>[lat,lon]),{color:'#fff',weight:10,interactive:false,className:'lisere'}).addTo(couche);
     blocs.forEach(b=>L.polyline(b.ll,{...TRACES[b.v],weight:6,opacity:1,interactive:false}).addTo(couche));
     document.querySelectorAll('.reseaux-carte button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===r.op));
   };
@@ -514,12 +517,41 @@ async function dessinerCarte(lieux,route,points,tri){
   carte={plan,observateur};
 }
 
+// Sous chaque résultat : un lien qui le rouvre. Les données sont après le #, que le navigateur n'envoie pas au serveur.
+const partage=note=>`<div class="partage"><button type="button" class="partager">Partager ce résultat</button>${note?`<p class="mu">${note}</p>`:''}<p role="status"></p></div>`;
+
+// Classement du trajet selon les curseurs ; la carte, elle, ne bouge pas
+let trajetAffiche;
+const noterTrajet=tri=>{const p=parts();for(const r of tri)r.note=noter(r,p);return tri.sort((a,b)=>b.note-a.note);};
+// À égalité de note, les chiffres qui permettent quand même de choisir
+function departager(exaequo){
+  return [['bonne','bonne couverture'],['g5','5G']].map(([cle,nom])=>{
+    const max=Math.max(...exaequo.map(r=>r[cle])), qui=exaequo.filter(r=>r[cle]===max);
+    return qui.length<exaequo.length?`${nom} : ${qui.map(r=>nomOp(r.op)).join(', ')} (${max}&nbsp;%)`:'';
+  }).filter(Boolean).join(' · ');
+}
+function classerTrajet(){
+  if(!trajetAffiche||!$('rang-trajet'))return;
+  const {tri,reperes,etapes}=trajetAffiche;
+  noterTrajet(tri);
+  const paires=tri.map(r=>[r.op,r.note]), premiers=tete(paires), cles=teteCles(paires);
+  const pour=premiers.length>1?departager(tri.filter(r=>cles.includes(r.op))):'';
+  $('rang-trajet').innerHTML=`<p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
+    (pour?`<p>Pour départager : ${pour}</p>`:'')+`<p class="mu">Calculé avec ${reglage(parts())}.</p>`+
+    tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux,reperes)}`+
+      `<div>Bonne couverture : <strong>${r.bonne}&nbsp;%</strong> du trajet · faible&nbsp;: ${r.faible}&nbsp;% · 5G&nbsp;: ${r.g5}&nbsp;%</div>`+
+      (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
+    '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible.'+(etapes?' Traits verticaux : les étapes.':'')+' Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p>';
+  proposerForfaits($('out-trajet').querySelector('.offres-reseau'),cles);
+}
+
 function afficherTrajet(lieux,route,points,tri){
   // Distance depuis le départ de chaque étape, d'après les portions de l'itinéraire
   let fait=0;
   const etapes=lieux.slice(1,-1).map((p,i)=>{fait+=route.portions?.[i]?.distance||0;return {label:p.label,m:fait};}).filter(e=>e.m);
   const reperes=etapes.map(e=>e.m/route.distance);
   fermerCarte();
+  noterTrajet(tri);trajetAffiche={tri,reperes,etapes:etapes.length,lieux};
   const duree=Math.round(route.duration/60), h=Math.floor(duree/60);
   $('vide').hidden=true;
   $('out-trajet').innerHTML=douteux(lieux)+`<h2>Sur le trajet</h2><div class="carte"><h3>${lieux.map(p=>esc(p.label)).join(' → ')}</h3>`+
@@ -528,15 +560,13 @@ function afficherTrajet(lieux,route,points,tri){
     `<div class="reseaux-carte" role="group" aria-label="Réseau affiché sur la carte">${tri.map(r=>`<button type="button" data-op="${esc(r.op)}" aria-pressed="false">${nomLogo(r.op)}</button>`).join('')}</div>`+
     '<div id="carte-trajet" role="region" aria-label="Carte du trajet"></div>'+
     '<p class="legende"><span>bon</span><span class="l-moyen">moyen</span><span class="l-faible">faible</span></p>'+
-    tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux,reperes)}`+
-      `<div>Bonne couverture : <strong>${r.bonne}&nbsp;%</strong> du trajet · faible&nbsp;: ${r.faible}&nbsp;% · 5G&nbsp;: ${r.g5}&nbsp;%</div>`+
-      (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
-    '<p class="mu">Départ à gauche, arrivée à droite. Couleur pleine : bon ; pâle : moyen ; hachures : faible.'+(etapes.length?' Traits verticaux : les étapes.':'')+' Estimation d’après la distance aux antennes, sans le relief ni les tunnels.</p></div>';
+    '<div id="rang-trajet"></div></div>'+partage('Le lien contient les lieux du trajet.')+'<div class="offres-reseau"></div>';
+  classerTrajet();
 }
 
 let tourTrajet=0;
 const direTrajet=(texte,classeEtat='')=>{$('etat-trajet').textContent=texte;$('etat-trajet').className=classeEtat;};
-function effacerTrajet(){tourTrajet++;fermerCarte();$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');majVide();}
+function effacerTrajet(){tourTrajet++;trajetAffiche=null;fermerCarte();$('out-trajet').textContent='';$('go-trajet').disabled=false;direTrajet('');majVide();}
 // Départ, étapes et arrivée partagent la même saisie ; `bouts` les retrouve dans leur ordre à l'écran
 const ETAPES_MAX=8;
 const saisies=new Map();
@@ -666,6 +696,9 @@ function uneLigne(l){
       (fiable(o)?n+' tests':'Trop peu de tests ('+n+')')+(debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'));}).join('')+
     '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.'+(tri.some(([,o])=>o[2]!==null)?'':' L’Arcep n’y mesure pas le débit.')+'</p></div>';
 }
+// Réseaux assez testés sur toutes les lignes choisies, du meilleur au moins bon
+const meneurs=choix=>[...new Set(choix.flatMap(l=>Object.keys(l.ops)))].filter(op=>choix.every(l=>fiable(l.ops[op])))
+  .map(op=>[op,choix.reduce((t,l)=>t+l.ops[op][0],0)/choix.length]).sort((a,b)=>b[1]-a[1]);
 // Plusieurs lignes : moyenne à poids égal, seulement pour les réseaux assez testés sur chacune
 function ensemble(choix){
   const ops={}, detail={};
@@ -685,7 +718,9 @@ function ensemble(choix){
 function montrerLignes(){
   const choix=troncs().map(t=>t.querySelector('select').value).filter(v=>v!=='').map(v=>lignes[+v]);
   if(!choix.length){$('out-train').textContent='';majVide();return;}
-  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]));
+  $('out-train').innerHTML='<h2>En train</h2>'+(choix.length>1?ensemble(choix):uneLigne(choix[0]))+partage('')+'<div class="offres-reseau"></div>';
+  const notes=meneurs(choix);
+  if(notes.length)proposerForfaits($('out-train').querySelector('.offres-reseau'),teteCles(notes));
   majVide();
   // Avec plusieurs lignes, on reste sur la saisie tant que toutes ne sont pas choisies
   if(choix.length===troncs().length&&matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
@@ -710,15 +745,17 @@ async function chercherTerritoire(q,limite){
 }
 const direZone=(texte,classeEtat='')=>{$('etat-zone').textContent=texte;$('etat-zone').className=classeEtat;};
 const effacerZone=()=>{$('out-zone').textContent='';direZone('');majVide();};
-function afficherTerritoire(t){
-  const tri=Object.entries(t.ops).sort((a,b)=>b[1].note-a[1].note), premiers=tete(tri.map(([o,r])=>[o,r.note]));
+function afficherTerritoire(t,defiler=true){
+  choixZone=t;
+  const tri=classerTerritoire(t,parts()), paires=tri.map(([o,r])=>[o,r.note]), premiers=tete(paires);
   $('vide').hidden=true;
   $('out-zone').innerHTML=`<h2>Sur le territoire</h2><div class="carte"><h3>${esc(t.nom)}</h3><p class="mu">${GENRES[t.type]} · ${t.n} commune${t.n>1?'s':''} · ${t.hab.toLocaleString('fr-FR')} habitants</p>`+
     `<p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
-    lignesTerritoire(tri)+
-    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>';
+    `<p class="mu">Calculé avec ${reglage(parts())}.</p>`+lignesTerritoire(tri)+
+    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>';
   majVide();
-  if(matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  proposerForfaits($('out-zone').querySelector('.offres-reseau'),teteCles(paires));
+  if(defiler&&matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 let choixZone=null;
 const fermerZone=suggestions($('territoire'),$('sugg-territoire'),()=>{choixZone=null;effacerZone();},
@@ -751,7 +788,7 @@ $('form').onsubmit=async e=>{
     const essais=await Promise.allSettled(saisis.map(async l=>{
       try{
         const p=l.pos||await geocoder(l.adr);
-        return {...l,...p,...await evaluer(p,l.zone)};
+        return {...l,choix:l.zone,...p,...await evaluer(p,l.zone)};
       }catch(err){
         if(err.message.startsWith('Adresse introuvable'))throw err;
         const injoignable=err instanceof TypeError||err.name==='TimeoutError';
@@ -769,7 +806,65 @@ $('form').onsubmit=async e=>{
   if(moi===tache)$('go').disabled=false;
 };
 
+function etatPartage(){
+  const w=CRITERES.map(k=>+$('w-'+k).value), court=p=>[p.label,+p.lat.toFixed(5),+p.lon.toFixed(5)];
+  if(mode==='lieux')return {m:mode,w,l:dernier[0].map(l=>[l.nom,...court(l),l.poids,l.choix,l.requis?1:0])};
+  if(mode==='trajet')return {m:mode,w,p:trajetAffiche.lieux.map(court)};
+  if(mode==='zone')return {m:mode,w,id:choixZone.id};
+  return {m:mode,t:troncs().map(t=>lignes[t.querySelector('select').value]).filter(Boolean).map(l=>l.type+'|'+l.nom)};
+}
+$('resultats').addEventListener('click',async e=>{
+  const bouton=e.target.closest('.partager');if(!bouton)return;
+  const url=location.origin+location.pathname+'#partage='+encodeURIComponent(JSON.stringify(etatPartage()));
+  const etat=bouton.parentElement.querySelector('[role=status]');
+  try{
+    if(navigator.share){await navigator.share({title:document.title,url});return;}
+    await navigator.clipboard.writeText(url);etat.textContent='Lien copié.';
+  }catch(err){
+    if(err.name==='AbortError')return;
+    etat.innerHTML='<input readonly aria-label="Lien à copier">';const champ=etat.firstChild;champ.value=url;champ.select();
+  }
+});
+
+// Un lien vient d'on ne sait où : chaque valeur est vérifiée avant usage
+const texte=x=>String(x??'').slice(0,200);
+const point=([label,lat,lon])=>{if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))throw Error('lien');return {label:texte(label),lat:+lat,lon:+lon};};
+async function ouvrirPartage(code){
+  let d;try{d=JSON.parse(decodeURIComponent(code));if(!MODES[d.m])return;}catch{return;}
+  history.replaceState(null,'','#'+d.m);
+  try{
+    // Les réglages du lien s'appliquent sans remplacer ceux mémorisés
+    if(Array.isArray(d.w)&&d.w.length===3&&d.w.every(x=>x>=0&&x<=100)){d.w.forEach((v,i)=>{$('w-'+CRITERES[i]).value=v;});majReglages();}
+    if(d.m==='train')await chargerLignes();
+    choisirMode(d.m);
+    if(d.m==='lieux'){
+      const lieux=d.l.slice(0,20).map(([nom,label,lat,lon,poids,zone,requis])=>{
+        const pos=point([label,lat,lon]);
+        return {nom:TITRES[nom]?nom:'autre',adr:pos.label,pos,poids:Math.min(10,Math.max(1,Math.round(poids)||5)),zone:['ville','campagne'].includes(zone)?zone:'auto',requis:!!requis};
+      });
+      if(!lieux.length)return;
+      recu=true;$('recu').hidden=false;$('lieux').textContent='';lieux.forEach(ajouter);$('form').requestSubmit();
+    }else if(d.m==='trajet'){
+      const points=d.p.slice(0,ETAPES_MAX+2).map(point);
+      if(points.length<2)return;
+      $('etapes').textContent='';
+      points.slice(1,-1).forEach(()=>$('add-etape').onclick());
+      bouts().forEach((b,i)=>{b.pos=points[i];b.champ.value=points[i].label;});
+      $('form-trajet').requestSubmit();
+    }else if(d.m==='train'){
+      const choix=d.t.slice(0,CORRESPONDANCES_MAX).map(x=>lignes.findIndex(l=>l.type+'|'+l.nom===x)).filter(i=>i>=0);
+      while(troncs().length<choix.length)$('add-ligne').onclick();
+      choix.forEach((v,i)=>{troncs()[i].querySelector('select').value=v;});
+      montrerLignes();
+    }else{
+      const t=(await chargerTerritoires()).find(x=>x.id===d.id);
+      if(t){$('territoire').value=t.nom+' · '+GENRES[t.type];afficherTerritoire(t);}
+    }
+  }catch{$('vide').textContent='Ce lien n’a pas pu être ouvert.';$('vide').hidden=false;}
+}
+
 async function ouvrirDemande(){
+  if(location.hash.startsWith('#partage='))return ouvrirPartage(location.hash.slice(9));
   const [onglet,id]=location.hash.slice(1).split('=');
   if(!MODES[onglet])return;
   choisirMode(onglet);

@@ -126,3 +126,13 @@ p.choix{margin:16px 0 0}
 }
 /* comparer.html#train ouvre l'onglet : le saut vers le bloc du même nom ne doit pas cacher le logo */
 #trajet,#train,#zone{scroll-margin-top:100vh}
+.offres-reseau ul{list-style:none;margin:8px 0;padding:0}.offres-reseau li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}
+.offres-reseau li>span:nth-child(2){flex:1;min-width:0}.offres-reseau a{display:flex;align-items:center;justify-content:center;min-width:56px;min-height:44px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none}
+.offres-reseau li .badge{flex:none}.offres-reseau p{margin:0}.ancien{color:var(--err)}
+/* Carte assombrie avec le thème sombre, couleurs des routes conservées à peu près */
+:root[data-theme=dark] #carte-trajet{background:#0f1117}
+:root[data-theme=dark] #carte-trajet .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+:root[data-theme=dark] #carte-trajet .lisere{stroke:#0f1117}
+:root[data-theme=dark] #carte-trajet .leaflet-bar a,:root[data-theme=dark] #carte-trajet .leaflet-control-attribution{background:#181c25;color:#e9ebf2;border-color:#2c3341}
+:root[data-theme=dark] #carte-trajet .leaflet-control-attribution a{color:#86a8ff}
+.partage{margin:12px 0}.partage button{width:100%}.partage p{margin:6px 0 0}.partage p:empty{margin:0}.partage input{width:100%}#recu p{margin:0 0 8px}

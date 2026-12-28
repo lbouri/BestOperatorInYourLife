@@ -1,7 +1,7 @@
 // Calcule, commune par commune, les chiffres par intercommunalité, département, région et pour la France.
 // Usage : node territoires.js   (après build.py : lit site/data/, écrit site/data/territoires.json et france.json)
 const fs=require('fs');
-const {SEUIL,niveau,lisible,retenir,signaux,debitDe,partVille}=require('./calcul.js');
+const {SEUIL,niveau,lisible,retenir,signaux,debitDe,partVille,densites}=require('./calcul.js');
 
 const GEO='https://geo.api.gouv.fr/';
 async function lire(chemin){
@@ -32,8 +32,9 @@ function antennes(p,rayon){
 // Résultat de chaque opérateur à la mairie d'une commune
 function evaluer(p){
   const ville=partVille(antennes(p,2));
-  return Object.fromEntries(Object.entries(signaux(antennes(p,ville<1?12:3),ville)).map(([op,o])=>
-    [op,{couv:Math.max(...Object.values(o.bandes)),deb:debitDe(o),g5:o.g5}]));
+  const sig=signaux(antennes(p,ville<1?12:3),ville), dens=densites(sig);
+  return Object.fromEntries(Object.entries(sig).map(([op,o])=>
+    [op,{couv:Math.max(...Object.values(o.bandes)),deb:debitDe(o),g5:o.g5,densite:dens[op]}]));
 }
 
 // Paris, Lyon et Marseille sont remplacées par leurs arrondissements
@@ -75,8 +76,8 @@ async function communes(){
     const t=territoires.get(id);
     t.n++;t.hab+=hab;
     for(const [op,r] of Object.entries(res)){
-      const s=t.ops[op]??={note:0,bonne:0,moyenne:0,g5:0,mal:[]};
-      s.note+=hab*100*(.7*r.couv+.3*r.deb);
+      const s=t.ops[op]??={c:0,d:0,s:0,bonne:0,moyenne:0,g5:0,mal:[]};
+      s.c+=hab*100*r.couv;s.d+=hab*100*r.deb;s.s+=hab*100*r.densite;
       if(niveau(r.couv)===2)s.bonne+=hab;
       if(niveau(r.couv)===1)s.moyenne+=hab;
       if(r.g5>=SEUIL/100)s.g5+=hab;
@@ -92,7 +93,9 @@ async function communes(){
     ops:Object.fromEntries(Object.entries(t.ops).map(([op,s])=>{
       // L'arrondi ne doit pas ramener à 0 ou 100 % une part qui ne l'est pas
       const part=x=>x>0&&x<t.hab?Math.min(99.9,Math.max(.1,un(100*x/t.hab))):un(100*x/t.hab);
-      return [op,{note:un(s.note/t.hab),bonne:part(s.bonne),faible:part(t.hab-s.bonne-s.moyenne),g5:part(s.g5),mal:s.mal}];
+      const c=un(s.c/t.hab), d=un(s.d/t.hab), dens=un(s.s/t.hab);
+      // note : réglage d'origine (60, 25, 15) ; la page la recalcule selon les curseurs
+      return [op,{note:un(.6*c+.25*d+.15*dens),c,d,s:dens,bonne:part(s.bonne),faible:part(t.hab-s.bonne-s.moyenne),g5:part(s.g5),mal:s.mal}];
     }))}));
   const date=new Date().toISOString().slice(0,10);
   const ecrire=(nom,donnees)=>fs.writeFileSync(`site/data/${nom}.json`,JSON.stringify(donnees));

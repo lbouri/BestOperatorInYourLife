@@ -44,7 +44,8 @@
 <script src="commun.js"></script>
 <script>
 function afficherFrance({france,regions}){
-  const trier=t=>Object.entries(t.ops).sort((a,b)=>b[1].note-a[1].note);
+  const poids=repartition(poidsMemorises()), trier=t=>classerTerritoire(t,poids);
+  const perso=poidsMemorises().join()!==ORIGINE.join();
   const tri=trier(france), premiers=tete(tri.map(([o,r])=>[o,r.note]));
   const lignes=[...regions].sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).map(r=>{
     const ordre=trier(r), noms=tete(ordre.map(([o,x])=>[o,x.note]));
@@ -52,9 +53,10 @@ function afficherFrance({france,regions}){
     return `<li><a href="comparer.html#zone=${esc(r.id)}"><span>${esc(r.nom)}</span><span class="tetes">${ordre.slice(0,noms.length).map(([o])=>`<span class="${classe(o)}">${badge(o)}<span class="lecteur">${nomOp(o)}</span></span>`).join('')}<strong>${ordre[0][1].note.toFixed(0)}</strong></span></a></li>`;
   }).join('');
   $('france').innerHTML=`<div><h2>En France métropolitaine</h2><div class="carte"><p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
-    lignesTerritoire(tri)+`<p class="mu">${france.n.toLocaleString('fr-FR')} communes, ${france.hab.toLocaleString('fr-FR')} habitants.</p></div></div>`+
+    lignesTerritoire(tri)+`<p class="mu">${france.n.toLocaleString('fr-FR')} communes, ${france.hab.toLocaleString('fr-FR')} habitants.${perso?' Classement selon vos réglages.':''}</p></div><div class="offres-reseau"></div></div>`+
     `<div><h2>Par région</h2><div class="carte"><ul class="regions">${lignes}</ul><p class="mu">Opérateurs en tête et leur note sur 100. Touchez une région pour le détail.</p></div></div>`+
     '<p class="mu methode">Estimation du site d’après les antennes 4G et 5G déclarées à l’ANFR, à la mairie de chaque commune et pondérée par les habitants : les hameaux isolés sont moins bien couverts. Ce ne sont pas les <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">chiffres officiels de l’Arcep</a>.</p>';
+  proposerForfaits($('france').querySelector('.offres-reseau'),teteCles(tri.map(([o,r])=>[o,r.note])));
 }
 (async()=>{
   const meta=await json('data/meta.json').catch(()=>({}));

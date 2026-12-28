@@ -14,12 +14,13 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 ## Fonctionnalités
 
 - Plusieurs lieux, chacun avec sa priorité (1 à 10).
-- Curseurs pour donner plus de poids à la couverture, au débit ou à la densité.
+- Curseurs pour donner plus de poids à la couverture, au débit ou à la densité : vos lieux, les trajets en voiture et les territoires.
 - Suggestions d'adresses ou position de l'appareil.
 - Classement général et meilleur opérateur pour chaque lieu.
 - Lieux « indispensables » qui écartent les opérateurs trop faibles.
 - Débits mesurés par l'Arcep à proximité.
 - Comparaison le long d'un trajet en voiture, avec jusqu'à 8 étapes et une carte (itinéraire et fond de carte IGN, affichage avec [Leaflet](leaflet/LICENSE)).
+- Sous les résultats : le forfait le moins cher sur le réseau en tête, et un lien pour partager le résultat.
 - Comparaison en train, sur une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
 - Comparaison par département, région ou intercommunalité, calculée commune par commune à la publication (`territoires.js`).
 - Page d’accueil avec le classement en France métropolitaine et par région ; le comparateur est sur `comparer.html`.

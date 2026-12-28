@@ -42,6 +42,7 @@
 <label class="filtre mu">Internet au minimum
 <select id="mini"><option value="0">Peu importe</option><option value="20">20 Go</option><option value="100">100 Go</option><option value="200">200 Go</option></select></label>
 </div>
+<div id="vieux" class="carte alerte" hidden></div>
 <p id="compte" class="mu" role="status"></p>
 <div id="liste"><div class="carte vide">Chargement des forfaits…</div></div>
 <p class="mu">Classés du moins cher au plus cher, au prix de départ. Prix mensuels sans remise liée à une box, hors carte SIM et frais d’activation. Ils changent souvent : vérifiez sur le site de l’opérateur avant de souscrire.</p>
@@ -60,9 +61,6 @@ const CATEGORIES={
   eco:'Les offres surtout vendues en ligne : Sosh, RED, B&You et Free.',
   lowcost:'Les autres marques, qui utilisent le réseau d’un grand opérateur.'};
 let marques=[],cat='tous';
-const euros=x=>x.toLocaleString('fr-FR',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2})+'&nbsp;€';
-const volume=go=>go===9999?'Illimité':go===0?'2&nbsp;h d’appels':go<1?go*1000+'&nbsp;Mo':go+'&nbsp;Go';
-const jour=d=>d.length===7?new Date(d+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'}):new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const lien=(url,texte)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${texte}</a>`;
 function carte({m,o}){
   const reseau=m.reseau?`Réseau ${nomOp(m.reseau)}`:'';
@@ -71,7 +69,7 @@ function carte({m,o}){
     `<p class="volume"><strong>${volume(o.go)}</strong>${o.g?' · '+esc(o.g):''}${reseau?' · '+reseau:''}</p>`+
     (o.ensuite?`<p class="ensuite">Puis ${esc(o.ensuite)}</p>`:'')+
     [o.note,m.note].filter(Boolean).map(n=>`<p class="mu">${esc(n)}</p>`).join('')+
-    `<p class="mu">${releve}</p>${m.lien?`<p class="offre">${lien(m.lien,'Voir chez '+esc(m.nom))}</p>`:''}</li>`;
+    `<p class="mu">${releve}${ageJours(m.date)>60?' · <strong class="ancien">prix à revérifier</strong>':''}</p>${m.lien?`<p class="offre">${lien(m.lien,'Voir chez '+esc(m.nom))}</p>`:''}</li>`;
 }
 function afficher(){
   const mini=+$('mini').value, reseau=$('reseau').value;
@@ -84,7 +82,13 @@ function afficher(){
   $('compte').textContent=offres.length+(offres.length>1?' forfaits':' forfait');
   $('liste').innerHTML=offres.length?`<ul class="forfaits-liste">${offres.map(carte).join('')}</ul>`:'<div class="carte vide">Aucun forfait ne correspond à ces filtres.</div>';
 }
-const depuisAdresse=()=>{const h=location.hash.slice(1);if(CATEGORIES[h])cat=h;};
+// #eco choisit la catégorie ; #reseau=orange (depuis les résultats) filtre le réseau à partir de 20 Go
+const depuisAdresse=()=>{
+  const h=location.hash.slice(1);
+  if(CATEGORIES[h])cat=h;
+  const op=Object.keys(FICHIERS).find(o=>h==='reseau='+FICHIERS[o]);
+  if(op){cat='tous';$('reseau').value=op;$('mini').value='20';}
+};
 document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;history.replaceState(null,'','#'+cat);if(marques.length)afficher();});
 $('mini').onchange=$('reseau').onchange=()=>marques.length&&afficher();
 addEventListener('hashchange',()=>{depuisAdresse();if(marques.length)afficher();});
@@ -92,7 +96,12 @@ depuisAdresse();
 (async()=>{
   const meta=await json('data/meta.json').catch(()=>({}));
   logos=meta.logos||[];
-  try{marques=(await json('forfaits.json')).marques;afficher();}
+  try{
+    const j=await chargerForfaits();marques=j.marques;
+    const age=ageJours(j.releve);
+    if(age>45){$('vieux').hidden=false;$('vieux').textContent=`Ces prix ont été relevés il y a ${Math.floor(age/7)} semaines : ils ont probablement changé. Vérifiez chez l’opérateur.`;}
+    afficher();
+  }
   catch{$('liste').innerHTML='<div class="carte vide">Les forfaits sont indisponibles pour le moment.</div>';}
 })();
 </script>

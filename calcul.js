@@ -51,7 +51,12 @@ function signaux(proches,ville){
   return sig;
 }
 const debitDe=o=>Math.min(1,Object.entries(o.bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/DEBIT_MAX);
+// Densité : total des signaux par site, rapporté à l'opérateur le mieux équipé au même endroit
+function densites(sig){
+  const somme=o=>Object.values(o.sites).reduce((t,s)=>t+s,0), maxi=Math.max(0,...Object.values(sig).map(somme));
+  return Object.fromEntries(Object.entries(sig).map(([op,o])=>[op,maxi?somme(o)/maxi:0]));
+}
 // Part « ville » selon le nombre de sites à moins de 2 km
 const partVille=proches=>borne((new Set(proches.map(a=>a.site)).size-2)/12);
 
-if(typeof module!=='undefined')module.exports={SEUIL,niveau,lisible,retenir,signaux,debitDe,partVille};
+if(typeof module!=='undefined')module.exports={SEUIL,niveau,lisible,retenir,signaux,debitDe,partVille,densites};
