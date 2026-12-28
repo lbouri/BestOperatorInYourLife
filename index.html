@@ -163,17 +163,39 @@ const DEBIT={700:1,800:1,900:1,1800:2,2100:1.5,2600:2,3500:6,26000:6};
 const $=id=>document.getElementById(id), rad=x=>x*Math.PI/180;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
+// Le service d'itinéraire répond par une erreur quand aucune route ne relie les deux points
+async function itineraire(url){
+  const r=await fetch(url,{signal:AbortSignal.timeout(20000)});
+  if(r.ok)return r.json();
+  if(/no path/i.test(await r.text()))throw Error('aucune route entre ces deux points (une traversée maritime, par exemple).');
+  throw Error('Erreur '+r.status+' du service');
+}
 async function json(url){const r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Erreur '+r.status+' du service');return r.json();}
 
+// Adresses et lieux nommés (mairie, gare…) ; les intercommunalités, départements et régions n'ont pas de point utile
 async function chercher(q,limite){
-  const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&limit='+limite+'&q='+encodeURIComponent(q));
-  return j.features.map(f=>{const [lon,lat]=f.geometry.coordinates;return {lat,lon,label:f.properties.label};});
+  const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&limit=10&q='+encodeURIComponent(q));
+  const trouves=j.features.filter(f=>![f.properties.category].flat().some(c=>c==='epci'||c==='département'||c==='région')).map(f=>{
+    const [lon,lat]=f.geometry.coordinates, x=f.properties, un=v=>[v].flat()[0]||'';
+    const label=x.type==='municipality'?`${x.name} (${x.postcode})`:
+      x.label||[un(x.toponym||x.name),[un(x.postcode),un(x.city)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const cle=un(x.toponym||x.name)+'|'+un(x.citycode);
+    // À score voisin, l'adresse l'emporte : pour une commune, elle vise le bourg plutôt que le centre géométrique
+    return {lat,lon,label,cle,score:x.score??1,rang:(x.score??1)+(x._type==='address'?.05:0)};
+  }).sort((a,b)=>b.rang-a.rang);
+  return trouves.filter((p,i)=>trouves.findIndex(q=>q.cle===p.cle)===i).slice(0,limite);
 }
 
+// Sous ce score, la réponse du géocodage est souvent un autre endroit
+const SUR=.6;
 async function geocoder(adresse){
   const [p]=await chercher(adresse,1);if(!p)throw Error('Adresse introuvable : '+adresse);
-  return p;
+  return {lat:p.lat,lon:p.lon,label:p.label,doute:p.score<SUR?adresse:''};
 }
+const douteux=lieux=>{
+  const l=lieux.filter(x=>x.doute);
+  return l.length?`<div class="carte alerte" role="alert">Adresse à vérifier :<br>${l.map(x=>`« ${esc(x.doute)} » a été compris comme « ${esc(x.label)} »`).join('<br>')}<br>Si ce n’est pas ça, précisez la ville ou choisissez une suggestion.</div>`:'';
+};
 
 const CLE='lieux-v1', DEFAUT=[{nom:'maison',poids:10},{nom:'travail',poids:8},{nom:'loisir',poids:2}];
 const lire=()=>[...document.querySelectorAll('.lieu')].map(d=>({
@@ -401,7 +423,8 @@ async function debitsMesures(p){
 
 const indice=x=>Math.round(x*100)+'/100';
 const distance=d=>d<1?Math.max(10,Math.round(d*100)*10)+' m':d.toFixed(1).replace('.',',')+' km';
-const NOMS={'ORANGE':'Orange','SFR':'SFR','BOUYGUES TELECOM':'Bouygues Telecom','FREE MOBILE':'Free Mobile'};
+const NOMS={'ORANGE':'Orange','SFR':'SFR','BOUYGUES TELECOM':'Bouygues Telecom','FREE MOBILE':'Free Mobile',
+  'OUTREMER TELECOM':'Outremer Telecom','FREE CARAIBES':'Free Caraïbes','DIGICEL':'Digicel','TELCO OI':'Telco OI','ZEOP':'Zeop'};
 const nomOp=o=>esc(NOMS[o]||o);
 // Marques qui utilisent chaque réseau (vérifié en décembre 2026, peut varier selon l'offre)
 const MARQUES={'ORANGE':'Sosh','SFR':'RED by SFR, Prixtel, Syma, Lebara, Coriolis, Réglo Mobile',
@@ -438,11 +461,11 @@ function afficher(tous,erreurs){
     conviennent[0][1]<95?`Au coude à coude : <strong>${premiers.join(', ')}</strong>`:
     `Impossible de départager <strong>${premiers.join(', ')}</strong> : leurs antennes sont proches. La saturation du réseau, qui peut faire la différence, n’est pas estimée.`;
   $('vide').hidden=true;
-  $('out').innerHTML=(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
+  $('out').innerHTML=douteux(tous)+(erreurs.length?`<div class="carte alerte">Lieux non pris en compte dans le classement :<br>${erreurs.map(esc).join('<br>')}</div>`:'')+
     `<h2>Classement</h2><div class="carte"><p class="verdict">${verdict}</p>`+
     '<div class="rangs">'+tri.map(([o,s],i)=>`<div class="${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${s.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${s.toFixed(0)}%"></i></div>`+
       (faibles[o].length?`<p class="faible">Couverture trop faible à : ${faibles[o].map(esc).join(', ')}</p>`:'')+
-      `<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o]||'non renseigné')}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details></div>`).join('')+
+      (MARQUES[o]?`<details class="marques"><summary>Marques sur ce réseau</summary>${esc(MARQUES[o])}${NOTES[o]?'<br>'+esc(NOTES[o]):''}</details>`:'')+'</div>').join('')+
     '</div></div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
@@ -512,8 +535,8 @@ function frise(niveaux){
 function afficherTrajet(depart,arrivee,route,tri){
   const duree=Math.round(route.duration/60), h=Math.floor(duree/60);
   $('vide').hidden=true;
-  $('out-trajet').innerHTML=`<h2>Sur le trajet</h2><div class="carte"><h3>${esc(depart.label)} → ${esc(arrivee.label)}</h3>`+
-    `<p class="mu">En voiture : ${Math.round(route.distance/1000)} km, ${h?h+' h ':''}${duree%60} min</p>`+
+  $('out-trajet').innerHTML=douteux([depart,arrivee])+`<h2>Sur le trajet</h2><div class="carte"><h3>${esc(depart.label)} → ${esc(arrivee.label)}</h3>`+
+    `<p class="mu">En voiture : ${Math.round(route.distance/1000)} km, ${h?h+' h'+(duree%60?' '+duree%60+' min':''):duree+' min'}</p>`+
     tri.map((r,i)=>`<div class="op ${classe(r.op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(r.op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div>${frise(r.niveaux)}`+
       `<div>Bonne couverture : <strong>${r.bonne} %</strong> du trajet · faible : ${r.faible} % · 5G : ${r.g5} %</div>`+
       (r.passages.length?`<div class="mu">Passages faibles : ${r.passages.map(([a,b])=>a===b?`vers le km ${a}`:`km ${a} à ${b}`).join(', ')}</div>`:'')+'</div>').join('')+
@@ -538,7 +561,7 @@ $('form-trajet').onsubmit=async e=>{
     try{await json('data/meta.json');}
     catch{tuiles.clear();throw Error('les données des antennes sont momentanément indisponibles. Réessayez dans quelques minutes.');}
     const [depart,arrivee]=await Promise.all(bouts.map(b=>b.pos||geocoder(b.champ.value.trim())));
-    const route=await json('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&geometryFormat=geojson&getSteps=false'+
+    const route=await itineraire('https://data.geopf.fr/navigation/itineraire?resource=bdtopo-osrm&profile=car&geometryFormat=geojson&getSteps=false'+
       `&start=${depart.lon},${depart.lat}&end=${arrivee.lon},${arrivee.lat}`);
     const tri=await evaluerTrajet(echantillons(route.geometry.coordinates),pourcent=>{
       if(moi!==tourTrajet)return false;
@@ -570,11 +593,13 @@ async function chargerLignes(){
 function lister(){
   const mots=simple($('filtre-train').value).split(/\s+/).filter(Boolean);
   const gardees=lignes.map((l,i)=>[l,i]).filter(([l])=>mots.every(m=>simple(TYPES[l.type]+' '+l.nom).includes(m)));
+  const choisie=$('ligne').value;
   $('ligne').innerHTML=`<option value="">${gardees.length?'Choisissez parmi '+gardees.length+' ligne'+(gardees.length>1?'s':''):'Aucune ligne trouvée'}</option>`+
     Object.entries(TYPES).map(([type,titre])=>{
       const liste=gardees.filter(([l])=>l.type===type);
       return liste.length?`<optgroup label="${titre}">${liste.map(([l,i])=>`<option value="${i}">${esc(l.nom)}</option>`).join('')}</optgroup>`:'';
     }).join('');
+  if(gardees.some(([,i])=>String(i)===choisie))$('ligne').value=choisie;
 }
 // Sous 20 tests, un pourcentage ne veut pas dire grand-chose
 const MINIMUM=20;
@@ -585,11 +610,15 @@ function montrerLigne(){
   $('out-train').innerHTML=`<h2>En train</h2><div class="carte"><h3>${esc(l.nom)}</h3><p class="mu">${TYPES[l.type]} · pages web affichées en moins de 5 secondes</p><div class="rangs">`+
     tri.map(([op,[pct,n,debit]],i)=>`<div class="${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${n>=MINIMUM?pct+' %':'–'}</strong></div>`+
       `<div class="barre" aria-hidden="true"><i style="width:${n>=MINIMUM?pct:0}%"></i></div><p class="marques">${n>=MINIMUM?n+' tests':'Trop peu de tests ('+n+')'}${debit===null?'':' · débit médian '+Math.round(debit)+' Mbit/s'}</p></div>`).join('')+
-    '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.</p></div>';
+    '</div><p class="mu">Mesures faites à bord par l’Arcep, sur l’ensemble de la ligne. Elles ne disent pas quel tronçon pose problème.'+(tri.some(([,o])=>o[2]!==null)?'':' L’Arcep n’y mesure pas le débit.')+'</p></div>';
   majVide();
   if(matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
-$('filtre-train').oninput=()=>{if(lignes){lister();montrerLigne();}};
+$('filtre-train').oninput=()=>{
+  if(!lignes)return;
+  const avant=$('ligne').value;lister();
+  if($('ligne').value!==avant)montrerLigne();
+};
 $('ligne').onchange=montrerLigne;
 
 $('form').onsubmit=async e=>{
