@@ -2,6 +2,13 @@
 
 <h2 align="center">BestOperatorInYourLife</h2>
 
+<p align="center">
+  <a href="https://github.com/lbouri/BestOperatorInYourLife/actions/workflows/pages.yml"><img src="https://github.com/lbouri/BestOperatorInYourLife/actions/workflows/pages.yml/badge.svg" alt="État de la publication du site"></a>
+  <a href="#crédits-et-licence"><img src="https://img.shields.io/badge/donn%C3%A9es-ANFR%20%C2%B7%20Arcep-2456d6" alt="Données ANFR et Arcep"></a>
+  <img src="https://img.shields.io/badge/mise%20%C3%A0%20jour-chaque%20lundi-2456d6" alt="Mise à jour chaque lundi">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT%20%28contributions%29-lightgrey" alt="Licence MIT pour les contributions de lbouri"></a>
+</p>
+
 <p align="center"><strong>Quel opérateur mobile chez moi, au travail et ailleurs ?</strong><br>
 Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANFR.</p>
 
