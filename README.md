@@ -1,11 +1,11 @@
 <p align="center"><img src="logo.svg" width="96" alt="Logo BestOperatorInYourLife"></p>
 
-<h1 align="center">BestOperatorInYourLife</h1>
+<h2 align="center">BestOperatorInYourLife</h2>
 
 <p align="center"><strong>Quel opérateur mobile chez moi, au travail et ailleurs ?</strong><br>
 Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANFR.</p>
 
-<p align="center">🌐 <a href="https://lbouri.github.io/BestOperatorInYourLife/"><strong>lbouri.github.io/BestOperatorInYourLife</strong></a></p>
+<p align="center">🌐 <a href="https://lbouri.github.io/BestOperatorInYourLife/"><strong>Ouvrir le site</strong></a></p>
 
 <p align="center">
   <img src="docs/lieux.gif" width="300" alt="Saisie d'une adresse, classement des opérateurs, forfaits selon le budget et carte des antennes">
