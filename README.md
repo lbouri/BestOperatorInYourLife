@@ -21,6 +21,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 - Comparaison le long d'un trajet en voiture (itinéraire IGN).
 - Comparaison par ligne de train, d'après les mesures de l'Arcep à bord.
 - Comparaison par département, région ou intercommunalité, calculée commune par commune à la publication (`territoires.js`).
+- Page d’accueil avec le classement en France métropolitaine et par région ; le comparateur est sur `comparer.html`.
 - Marques (MVNO et marques économiques) utilisant chaque réseau.
 - Distance de l'antenne 4G, 5G et 5G 3,5 GHz la plus proche.
 - Adapté au téléphone, à la tablette et à l'ordinateur.
