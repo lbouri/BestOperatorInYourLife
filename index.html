@@ -47,7 +47,7 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .actions{display:flex;flex-wrap:wrap;gap:8px}#go{flex:1 1 100%;order:-1;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}#add,#reset{flex:1}
 .mu{color:var(--mu);font-size:.88rem}
 .lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#etat:not(:empty),#etat-trajet:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before,#etat-trajet.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
+#etat:not(:empty),#etat-trajet:not(:empty),#etat-zone:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before,#etat-trajet.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
 @keyframes tourne{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){#etat.charge::before,#etat-trajet.charge::before{animation:none}}
 .vide{border-style:dashed;box-shadow:none;color:var(--mu)}.vide ol{padding-left:20px;margin:8px 0 0}
@@ -66,10 +66,10 @@ img.badge{background:#fff;object-fit:contain;padding:2px}
 .faible{color:var(--err);font-size:.85rem;margin:-8px 0 12px}
 .marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}.marques summary{cursor:pointer;padding:4px 0}
 .titre{flex-basis:100%;line-height:1.2}
-footer a{color:var(--ac)}
-#etat.erreur,#etat-trajet.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
-#trajet h2,#train h2{margin:0 0 4px}#trajet form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-#trajet label{font-size:.8rem;color:var(--mu)}#trajet .sugg{right:0}#trajet p{margin:0}
+footer a,#out-zone a{color:var(--ac)}
+#etat.erreur,#etat-trajet.erreur,#etat-zone.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
+#trajet h2,#train h2,#zone h2{margin:0 0 4px}#trajet form,#zone form{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+#trajet label,#zone label{font-size:.8rem;color:var(--mu)}#trajet .sugg,#zone .sugg{right:0}#trajet p,#zone p{margin:0}
 .frise{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--bd);margin:6px 0}
 .frise i{display:block;height:100%;background:var(--op,var(--ac))}.frise .n1{opacity:.45}
 .frise .n0{background:repeating-linear-gradient(45deg,var(--err) 0 3px,transparent 3px 6px)}
@@ -91,9 +91,9 @@ footer a{color:var(--ac)}
   .lieu{padding:10px 14px;gap:6px 8px}.lieu input,.lieu select,.lieu button{min-height:38px;padding-block:4px}.indispensable{min-height:28px!important}
 }
 .modes{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--doux)}
-.modes button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border-color:transparent;background:transparent;padding-inline:4px}
+.modes button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-color:transparent;background:transparent;padding-inline:2px;font-size:.85rem;white-space:nowrap}
 .modes svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:399px){.modes button{flex-direction:column;gap:2px;font-size:.85rem}}
+@media(max-width:359px){.modes button{font-size:.75rem}}
 .modes button[aria-pressed=true]{background:var(--card);border-color:var(--champ);font-weight:700}
 footer{margin-top:24px}
 </style>
@@ -120,6 +120,7 @@ footer{margin-top:24px}
 <button type="button" data-mode="lieux" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></svg>Mes lieux</button>
 <button type="button" data-mode="trajet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.8-4.6A2 2 0 0 1 8.7 5h6.6a2 2 0 0 1 1.9 1.4L19 11M4 11h16v7H4zM7 18v2M17 18v2M7.5 14.5h.01M16.5 14.5h.01"/></svg>En voiture</button>
 <button type="button" data-mode="train" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 10h14M8.5 13.5h.01M15.5 13.5h.01M8.5 17L6 21M15.5 17l2.5 4"/></svg>En train</button>
+<button type="button" data-mode="zone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Territoire</button>
 </div>
 <div id="p-lieux">
 <form id="form">
@@ -146,12 +147,21 @@ footer{margin-top:24px}
 <label>Ligne<select id="ligne" disabled><option value="">Chargement…</option></select></label>
 <p id="etat-train" class="mu" role="status"></p>
 </div></div>
+<div class="carte" id="zone" hidden><h2>Territoire</h2>
+<form id="form-zone">
+<div class="champ"><label for="territoire">Département, région ou intercommunalité</label>
+<input class="adr" id="territoire" placeholder="ex. 35, Bretagne, Rennes" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-territoire" aria-autocomplete="list">
+<ul class="sugg" id="sugg-territoire" role="listbox" hidden></ul></div>
+<button type="submit" id="go-zone">Voir ce territoire</button>
+<p id="etat-zone" role="status"></p>
+</form></div>
 </section>
 <section id="resultats" aria-label="Résultats">
 <div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
 <div id="out"></div>
 <div id="out-trajet" hidden></div>
 <div id="out-train" hidden></div>
+<div id="out-zone" hidden></div>
 </section>
 </main>
 <footer class="mu">
@@ -160,16 +170,16 @@ footer{margin-top:24px}
 <p>Un lieu indispensable écarte du podium les opérateurs dont l’indice de couverture y est sous 60. Les débits mesurés par l’Arcep sont affichés à part et n’entrent pas dans la note.</p>
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
 <p>En train, les chiffres sont des mesures de l’Arcep à bord, pas une estimation.</p>
+<p>Par territoire, la couverture est estimée à la mairie de chaque commune, puis pondérée par le nombre d’habitants. Les hameaux isolés sont donc moins bien couverts que ces chiffres ne le montrent.</p>
 <p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
 <p>Noms, couleurs et logos appartiennent aux opérateurs. Ce site n’est lié à aucun d’eux. <a href="confidentialite.html">Confidentialité et données</a></p>
 </footer>
 </div>
+<script src="calcul.js"></script>
 <script>
-const PORTEES={700:[2,10],800:[2,10],900:[2,10],1800:[1.2,5],2100:[1,4],2600:[.8,2],3500:[.4,1.2],26000:[.15,0]};
-const DEBIT={700:1,800:1,900:1,1800:2,2100:1.5,2600:2,3500:6,26000:6};
-const $=id=>document.getElementById(id), rad=x=>x*Math.PI/180;
+const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 
 // Le service d'itinéraire répond par une erreur quand aucune route ne relie les deux points
@@ -217,7 +227,7 @@ function memoriser(){
 
 const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs'};
 // Liste de suggestions d'adresses sous un champ ; renvoie la fonction qui la ferme
-function suggestions(champ,liste,surSaisie,surChoix){
+function suggestions(champ,liste,surSaisie,surChoix,source=chercher,mini=3){
   let props=[], actif=-1, attente, tour=0;
   const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
   const choisir=i=>{const p=props[i];fermer();surChoix(p);};
@@ -226,9 +236,9 @@ function suggestions(champ,liste,surSaisie,surChoix){
   });
   champ.oninput=()=>{
     surSaisie();fermer();
-    const q=champ.value.trim(), moi=tour;if(q.length<3)return;
+    const q=champ.value.trim(), moi=tour;if(q.length<mini)return;
     attente=setTimeout(async()=>{
-      let trouves;try{trouves=await chercher(q,5);}catch{return;}
+      let trouves;try{trouves=await source(q,5);}catch{return;}
       if(moi!==tour||!trouves.length)return;
       props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${liste.id}-${i}">${esc(p.label)}</li>`).join('');
       [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
@@ -296,7 +306,8 @@ $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
 const MODES={lieux:{sortie:'out',panneau:'p-lieux',aide:null},
   trajet:{sortie:'out-trajet',panneau:'trajet',aide:'Saisissez un départ et une arrivée pour voir la couverture le long du trajet.'},
-  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ligne pour comparer les mesures de chaque opérateur.'}};
+  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ligne pour comparer les mesures de chaque opérateur.'},
+  zone:{sortie:'out-zone',panneau:'zone',aide:'Choisissez un département, une région ou une intercommunalité.'}};
 let mode='lieux';
 const aideLieux=$('vide').innerHTML;
 const majVide=()=>{$('vide').hidden=$(MODES[mode].sortie).childElementCount>0;};
@@ -306,6 +317,7 @@ function choisirMode(nouveau){
   document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('vide').innerHTML=MODES[mode].aide||aideLieux;majVide();
   if(mode==='train')chargerLignes();
+  if(mode==='zone')chargerTerritoires().catch(()=>direZone(SANS_TERRITOIRES,'erreur'));
 }
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>choisirMode(b.dataset.mode));
 const vider=()=>{$('out').textContent='';majVide();};
@@ -342,51 +354,9 @@ async function antennes(p,rayon){
   const dLat=rayon/110, dLon=rayon/(110*Math.cos(rad(p.lat))), t=x=>Math.floor(x*10), appels=[];
   for(let x=t(p.lat-dLat);x<=t(p.lat+dLat);x++)for(let y=t(p.lon-dLon);y<=t(p.lon+dLon);y++)appels.push(tuile(`${x}_${y}`));
   const liste=[];
-  for(const tuileLue of await Promise.all(appels))for(const a of lisible(tuileLue)){
-    if(Math.abs(a.lat-p.lat)>dLat*1.01||Math.abs(a.lon-p.lon)>dLon*1.01)continue;
-    const dl=rad(p.lon-a.lon),p1=rad(a.lat),p2=rad(p.lat);
-    const h=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
-    const d=12742*Math.asin(Math.sqrt(h));
-    if(d>rayon)continue;
-    const cap=Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))*180/Math.PI;
-    for(const sys of a.systemes)liste.push({op:a.op,b:sys.b,d,cap,az:a.az,site:a.site,techno:sys.techno});
-  }
+  for(const tuileLue of await Promise.all(appels))retenir(liste,lisible(tuileLue),p,rayon);
   return liste;
 }
-
-// Décodage d'une tuile, gardé en mémoire : un trajet la consulte des dizaines de fois
-const decodees=new WeakMap();
-function lisible(brute){
-  if(!decodees.has(brute))decodees.set(brute,brute.map(([op,site,lat,lon,azimuts,systemes])=>({op,site,lat,lon,
-    az:(String(azimuts).match(/\d+(\.\d+)?/g)||[]).map(Number),
-    systemes:systemes.filter(x=>/^(LTE|5G)/.test(x)).map(x=>({b:+x.match(/\b(700|800|900|1800|2100|2600|3500|26000)\b/)?.[1],techno:x.startsWith('5G')?'5G':'4G'})).filter(x=>x.b)})));
-  return decodees.get(brute);
-}
-
-// Meilleur signal par bande et par site, pour chaque opérateur ; ville va de 0 (campagne) à 1
-function signaux(proches,ville){
-  const sig={};
-  for(const a of proches){
-    const [enVille,enCampagne]=PORTEES[a.b], portee=enCampagne+(enVille-enCampagne)*ville;
-    if(portee<=0)continue;
-    let s=1/(1+(a.d/portee)**3.5);
-    if(a.az.length){
-      const e=Math.min(...a.az.map(z=>Math.abs((((a.cap-z+180)%360)+360)%360-180)));
-      s*=Math.max(.3,Math.cos(rad(Math.min(e,90)*.8)));
-    }
-    const o=sig[a.op]??={bandes:{},sites:{},g5:0};
-    o.bandes[a.b]=Math.max(o.bandes[a.b]||0,s);o.sites[a.site]=Math.max(o.sites[a.site]||0,s);
-    if(a.techno==='5G')o.g5=Math.max(o.g5,s);
-  }
-  return sig;
-}
-const debitDe=o=>Math.min(1,Object.entries(o.bandes).reduce((t,[b,s])=>t+DEBIT[b]*s,0)/DEBIT_MAX);
-// Part « ville » selon le nombre de sites à moins de 2 km
-const partVille=proches=>borne((new Set(proches.map(a=>a.site)).size-2)/12);
-
-const borne=x=>Math.min(1,Math.max(0,x));
-// Somme des poids de DEBIT de 700 à 3500 MHz : toutes les bandes proches valent 1
-const DEBIT_MAX=14.5;
 
 async function evaluer(p,zone){
   // Part « ville » de 0 (campagne) à 1 (ville), pour éviter une bascule brutale en mode Auto
@@ -448,8 +418,6 @@ function badge(o){
 }
 const classe=o=>FICHIERS[o]||'';
 const nomLogo=o=>`<span class="nom ${classe(o)}">${badge(o)}${nomOp(o)}</span>`;
-// Sous cet indice de couverture, un opérateur est jugé insuffisant pour un lieu indispensable
-const SEUIL=60;
 // Moins de 3 points d'écart : trop proche pour désigner un seul opérateur
 const tete=tri=>tri.filter(([,s])=>tri[0][1]-s<3).map(([o])=>nomOp(o));
 const puce=(nom,d)=>Number.isFinite(d)?`<span>${nom} à ${distance(d)}</span>`:`<span>pas de ${nom}</span>`;
@@ -504,9 +472,6 @@ function echantillons(trace){
   if(long-points[points.length-1].km>pas/4)points.push({lon,lat,km:long});
   return points;
 }
-
-// 2 : bonne couverture, 1 : moyenne, 0 : faible ou absente
-const niveau=c=>c>=.9?2:c>=SEUIL/100?1:0;
 
 async function evaluerTrajet(points,suivre=()=>true){
   const parPoint=[];
@@ -629,6 +594,54 @@ $('filtre-train').oninput=()=>{
   if($('ligne').value!==avant)montrerLigne();
 };
 $('ligne').onchange=montrerLigne;
+
+// Territoires : chiffres calculés à la publication par territoires.js
+const GENRES={r:'région',d:'département',e:'intercommunalité'};
+const SANS_TERRITOIRES='Les chiffres par territoire sont indisponibles pour le moment.';
+let territoires;
+function chargerTerritoires(){
+  territoires??=json('data/territoires.json').then(j=>j.t);
+  territoires.catch(()=>{territoires=null;});
+  return territoires;
+}
+// Par numéro de département ou par nom ; les noms qui commencent par la saisie d'abord
+async function chercherTerritoire(q,limite){
+  const tous=await chargerTerritoires(), net=t=>simple(t).replace(/[-’']/g,' '), saisie=net(q.trim()), mots=saisie.split(/\s+/);
+  const numero=/^(\d{2,3}|2[ab])$/.test(saisie);
+  const rang=t=>{const n=net(t.nom);return n===saisie?0:n.startsWith(saisie)?1:2;};
+  return tous.filter(t=>numero?t.id.toLowerCase()==='d'+saisie:mots.every(m=>net(t.nom).includes(m)))
+    .sort((a,b)=>rang(a)-rang(b)||'rde'.indexOf(a.type)-'rde'.indexOf(b.type)||b.hab-a.hab)
+    .slice(0,limite).map(t=>({...t,label:t.nom+' · '+GENRES[t.type]}));
+}
+const direZone=(texte,classeEtat='')=>{$('etat-zone').textContent=texte;$('etat-zone').className=classeEtat;};
+const effacerZone=()=>{$('out-zone').textContent='';direZone('');majVide();};
+// Une part non nulle ne doit pas s'afficher « 0 % », ni une part incomplète « 100 % »
+const pourcent=x=>(x>0&&x<1?'&lt;1':x<100&&x>99?'&gt;99':Math.round(x))+'&nbsp;%';
+function afficherTerritoire(t){
+  const tri=Object.entries(t.ops).sort((a,b)=>b[1].note-a[1].note), premiers=tete(tri.map(([o,r])=>[o,r.note]));
+  $('vide').hidden=true;
+  $('out-zone').innerHTML=`<h2>Sur le territoire</h2><div class="carte"><h3>${esc(t.nom)}</h3><p class="mu">${GENRES[t.type]} · ${t.n} commune${t.n>1?'s':''} · ${t.hab.toLocaleString('fr-FR')} habitants</p>`+
+    `<p class="verdict">${premiers.length===1?'Meilleur choix estimé : ':'Au coude à coude : '}<strong>${premiers.join(', ')}</strong></p>`+
+    tri.map(([op,r],i)=>`<div class="op ${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${r.note.toFixed(0)}%"></i></div>`+
+      `<div>Bonne couverture : <strong>${pourcent(r.bonne)}</strong> des habitants · faible&nbsp;: ${pourcent(r.faible)} · 5G&nbsp;: ${pourcent(r.g5)}</div>`+
+      (r.mal.length?`<div class="mu">Faible notamment à : ${r.mal.map(esc).join(', ')}</div>`:'')+'</div>').join('')+
+    '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>';
+  majVide();
+  if(matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+let choixZone=null;
+const fermerZone=suggestions($('territoire'),$('sugg-territoire'),()=>{choixZone=null;effacerZone();},
+  t=>{choixZone=t;$('territoire').value=t.label;direZone('');afficherTerritoire(t);},chercherTerritoire,2);
+$('form-zone').onsubmit=async e=>{
+  e.preventDefault();fermerZone();
+  const saisie=$('territoire').value.trim();
+  if(!saisie){direZone('Saisissez un département, une région ou une intercommunalité.','erreur');return;}
+  try{
+    const t=choixZone||(await chercherTerritoire(saisie,1))[0];
+    if(!t){effacerZone();direZone('Aucun territoire trouvé pour « '+saisie+' ».','erreur');return;}
+    direZone('');afficherTerritoire(t);
+  }catch{direZone(SANS_TERRITOIRES,'erreur');}
+};
 
 $('form').onsubmit=async e=>{
   e.preventDefault();

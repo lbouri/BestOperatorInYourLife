@@ -29,7 +29,10 @@ jobs:
             test -f "$genre.csv" || echo "::warning::Mesures Arcep ($genre) indisponibles, publication sans elles"
           done
       - run: python3 build.py antennes.csv habitations.csv transports.csv
-      - run: cp index.html confidentialite.html site/
+      - name: Calculer les chiffres par territoire et pour la France
+        timeout-minutes: 20
+        run: node territoires.js || echo "::warning::Chiffres par territoire indisponibles, publication sans eux"
+      - run: cp index.html confidentialite.html calcul.js site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
