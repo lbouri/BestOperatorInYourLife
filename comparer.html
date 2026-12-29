@@ -129,7 +129,8 @@
 <p>Sur un trajet, la couverture est estimée tous les 500 m (plus espacé au-delà de 125 km) sur l’itinéraire routier de l’IGN.</p>
 <p>En train, les chiffres sont des mesures de l’Arcep à bord, pas une estimation.</p>
 <p>Par territoire, la couverture est estimée à la mairie de chaque commune, puis pondérée par le nombre d’habitants. Les hameaux isolés sont donc moins bien couverts que ces chiffres ne le montrent.</p>
-<p>Le relief, les murs et la saturation du réseau ne sont pas pris en compte. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
+<p>« Murs » sert à juger la réception à l’intérieur : fins (bois, placo), moyens (brique, parpaing) ou épais (pierre, béton armé). Plus ils sont épais, plus il faut une antenne proche, surtout sur les hautes fréquences. Ce sont des ordres de grandeur, appliqués aux lieux seulement, pas aux trajets, aux trains ni aux territoires.</p>
+<p>Le relief et la saturation du réseau ne sont pas pris en compte, les murs seulement si vous les indiquez. « Débit » est un indice relatif, pas une vitesse. Une antenne proche ne garantit pas la réception.</p>
 </details>
 <p id="date"></p>
 <p>Noms, couleurs et logos appartiennent aux opérateurs. Ce site n’est lié à aucun d’eux. <a href="forfaits.html">Les forfaits mobiles</a> · <a href="confidentialite.html">Confidentialité et données</a></p>
@@ -160,7 +161,7 @@ const douteux=lieux=>{
 const CLE='lieux-v1', DEFAUT=[{nom:'maison',poids:10},{nom:'travail',poids:8},{nom:'loisir',poids:2}];
 const lire=()=>[...document.querySelectorAll('.lieu')].map(d=>({
   nom:d.dataset.nom,adr:d.querySelector('.adr').value.trim(),poids:+d.querySelector('.poids').value,
-  zone:d.querySelector('select').value,requis:d.querySelector('.requis').checked,pos:d.pos||null,el:d
+  zone:d.querySelector('.zone').value,murs:d.querySelector('.murs').value,requis:d.querySelector('.requis').checked,pos:d.pos||null,el:d
 }));
 let recu=false;
 function memoriser(){
@@ -170,7 +171,7 @@ function memoriser(){
 
 const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs',recherche:'Lieu cherché'};
 let numero=0;
-function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}={}){
+function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false,murs=''}={}){
   const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
   d.innerHTML=`<strong class="titre">${esc(TITRES[nom]||'Autre lieu')}</strong>
   <div class="champ"><input class="adr" placeholder="Adresse (${esc(nom)})" aria-label="Adresse ${esc(nom)}"
@@ -179,11 +180,12 @@ function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}=
   <button type="button" class="icone ici" aria-label="Utiliser ma position" title="Utiliser ma position"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <span class="saut"></span>
   <label>Priorité<input class="poids" type="number" min="1" max="10" required></label>
-  <label>Zone<select><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
+  <label>Zone<select class="zone"><option value="auto">Auto</option><option value="ville">Ville</option><option value="campagne">Campagne</option></select></label>
+  <label>Murs<select class="murs"><option value="">Sans</option><option value="fins">Fins</option><option value="moyens">Moyens</option><option value="epais">Épais</option></select></label>
   <label class="indispensable"><input type="checkbox" class="requis">Indispensable : écarter les réseaux faibles ici</label>
   <button type="button" class="icone retirer" aria-label="Retirer ce lieu" title="Retirer ce lieu">×</button>`;
   const champ=d.querySelector('.adr'), liste=d.querySelector('.sugg');
-  champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('select').value=zone;d.querySelector('.requis').checked=requis;
+  champ.value=adr;d.querySelector('.poids').value=poids||5;d.querySelector('.zone').value=zone;d.querySelector('.murs').value=MURS[murs]?murs:'';d.querySelector('.requis').checked=requis;
   d.querySelector('.retirer').onclick=()=>{
     const voisin=d.nextElementSibling||d.previousElementSibling;d.remove();memoriser();perimer();
     (voisin?voisin.querySelector('.adr'):$('add')).focus();
@@ -210,7 +212,7 @@ $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
 const MODES={
   lieux:{sortie:'out',panneau:'p-lieux',titre:'Quel réseau capte le mieux chez vous ?',
-    etapes:[['Saisissez vos adresses','Ou utilisez votre position'],['Réglez les priorités','De 1 à 10 pour chaque lieu'],['Lancez la comparaison','Classement et forfaits']]},
+    etapes:[['Saisissez vos adresses','Ou utilisez votre position'],['Réglez chaque lieu','Priorité, zone et murs'],['Lancez la comparaison','Classement et forfaits']]},
   trajet:{sortie:'out-trajet',panneau:'trajet',titre:'Quel réseau tient sur la route ?',
     etapes:[['Départ et arrivée','Et des étapes si besoin'],['Lancez la comparaison','Itinéraire routier de l’IGN'],['Regardez la carte','Les passages faibles y sont marqués']]},
   train:{sortie:'out-train',panneau:'train',titre:'Quel réseau tient dans le train ?',
@@ -293,12 +295,12 @@ async function antennes(p,rayon){
   return liste;
 }
 
-async function evaluer(p,zone){
+async function evaluer(p,zone,murs){
   // Part « ville » de 0 (campagne) à 1 (ville), pour éviter une bascule brutale en mode Auto
   let ville=zone==='ville'?1:0;
   if(zone==='auto')ville=partVille(await antennes(p,2));
   const rayon=ville<1?12:3, proches=await antennes(p,rayon);
-  const sig=signaux(proches,ville);
+  const sig=signaux(proches,ville,murs);
   const dens=densites(sig), res={};
   for(const [op,o] of Object.entries(sig)){
     const couv=Math.max(...Object.values(o.bandes));
@@ -403,7 +405,7 @@ function afficher(tous,erreurs){
     '</div></div>'+partage('Le lien contient vos adresses.')+'<div class="offres-reseau"></div><h2>Détail par lieu</h2>'+
     lieux.map(l=>{
       const ici=Object.entries(l.res).map(([o,r])=>[o,r.score]).sort((a,b)=>b[1]-a[1]);
-      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone} · rayon ${l.rayon} km</p><div class="ops">`+
+      return `<div class="carte"><h3>${esc(l.label)}</h3><p class="mu">${ici.length?`Ici : <strong>${tete(ici).join(', ')}</strong> · `:''}priorité ${l.poids}${l.requis?' · indispensable':''} · zone ${l.zone}${MURS[l.murs]?' · murs '+{fins:'fins',moyens:'moyens',epais:'épais'}[l.murs]:''} · rayon ${l.rayon} km</p><div class="ops">`+
         tri.map(([o])=>{
           const r=l.res[o];
           if(!r)return `<div class="op"><strong>${nomLogo(o)}</strong><div class="mu">Aucune antenne 4G ou 5G retenue</div></div>`;
@@ -802,7 +804,7 @@ $('form').onsubmit=async e=>{
     const essais=await Promise.allSettled(saisis.map(async l=>{
       try{
         const p=l.pos||await geocoder(l.adr);
-        return {...l,choix:l.zone,...p,...await evaluer(p,l.zone)};
+        return {...l,choix:l.zone,...p,...await evaluer(p,l.zone,l.murs)};
       }catch(err){
         if(err.message.startsWith('Adresse introuvable'))throw err;
         const injoignable=err instanceof TypeError||err.name==='TimeoutError';
@@ -822,7 +824,7 @@ $('form').onsubmit=async e=>{
 
 function etatPartage(){
   const w=CRITERES.map(k=>+$('w-'+k).value), court=p=>[p.label,+p.lat.toFixed(5),+p.lon.toFixed(5)];
-  if(mode==='lieux')return {m:mode,w,l:dernier[0].map(l=>[l.nom,...court(l),l.poids,l.choix,l.requis?1:0])};
+  if(mode==='lieux')return {m:mode,w,l:dernier[0].map(l=>[l.nom,...court(l),l.poids,l.choix,l.requis?1:0,l.murs])};
   if(mode==='trajet')return {m:mode,w,p:trajetAffiche.lieux.map(court)};
   if(mode==='zone')return {m:mode,w,id:choixZone.id};
   return {m:mode,t:troncs().map(t=>lignes[t.querySelector('select').value]).filter(Boolean).map(l=>l.type+'|'+l.nom)};
@@ -852,9 +854,9 @@ async function ouvrirPartage(code){
     if(d.m==='train')await chargerLignes();
     choisirMode(d.m);
     if(d.m==='lieux'){
-      const lieux=d.l.slice(0,20).map(([nom,label,lat,lon,poids,zone,requis])=>{
+      const lieux=d.l.slice(0,20).map(([nom,label,lat,lon,poids,zone,requis,murs])=>{
         const pos=point([label,lat,lon]);
-        return {nom:TITRES[nom]?nom:'autre',adr:pos.label,pos,poids:Math.min(10,Math.max(1,Math.round(poids)||5)),zone:['ville','campagne'].includes(zone)?zone:'auto',requis:!!requis};
+        return {nom:TITRES[nom]?nom:'autre',adr:pos.label,pos,poids:Math.min(10,Math.max(1,Math.round(poids)||5)),zone:['ville','campagne'].includes(zone)?zone:'auto',requis:!!requis,murs:MURS[murs]?murs:''};
       });
       if(!lieux.length)return;
       montrerRecu('Lieux reçus par un lien.',lieux);

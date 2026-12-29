@@ -53,17 +53,22 @@
 </div>
 <p id="apropos" class="mu"></p>
 <div class="filtres">
+<div id="curseurs"></div>
 <label class="filtre mu">Réseau
 <select id="reseau"><option value="">Tous les réseaux</option><option value="ORANGE">Orange</option><option value="SFR">SFR</option><option value="BOUYGUES TELECOM">Bouygues Telecom</option><option value="FREE MOBILE">Free Mobile</option></select></label>
-<label class="filtre mu">Internet au minimum
-<select id="mini"><option value="0">Peu importe</option><option value="20">20 Go</option><option value="100">100 Go</option><option value="200">200 Go</option></select></label>
+<label class="coche"><input type="checkbox" id="libre"> Sans engagement seulement</label>
 </div>
 <div id="vieux" class="carte alerte" hidden></div>
 <p class="mu"><a href="changer.html">Changer d’opérateur en gardant son numéro</a></p>
 <p id="compte" class="mu" role="status"></p>
 <div id="liste"><div class="carte vide">Chargement des forfaits…</div></div>
-<p class="mu">Classés du moins cher au plus cher, au prix de départ. Prix mensuels sans remise liée à une box, hors carte SIM et frais d’activation. Ils changent souvent : vérifiez sur le site de l’opérateur avant de souscrire.</p>
-<p class="mu">La liste n’est pas exhaustive : les forfaits avec téléphone, ceux réservés aux jeunes ou aux enfants et plusieurs petits opérateurs n’y figurent pas.</p>
+<p class="mu">Classés du moins cher au plus cher, au prix de départ, sans remise liée à une box. « 1re année » : 12 mois, carte SIM et activation comprises. Prix, carte SIM et frais de résiliation changent souvent : vérifiez chez l’opérateur avant de souscrire.</p>
+<details class="carte frais-marques"><summary>Carte SIM et résiliation par marque</summary>
+<table><thead><tr><th scope="col">Marque</th><th scope="col">Carte SIM</th><th scope="col">Résiliation sans engagement</th></tr></thead><tbody id="frais"></tbody></table>
+<p>Avec engagement, partir pendant la première année oblige à payer les mois restants jusqu’au 12e. Ensuite, un forfait sans téléphone se résilie sans ces mensualités (<a href="https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/abonnements-telephoniques-et-internet-comment-bien-analyser-loffre-des-operateurs" target="_blank" rel="noopener noreferrer">règle officielle</a>).</p>
+<p>En gardant votre numéro, Free rembourse jusqu’à 10 €, RED et Sosh jusqu’à 5 €, des frais facturés par votre ancien opérateur, sous conditions.</p>
+</details>
+<p class="mu">La liste n’est pas exhaustive : les forfaits avec téléphone, ceux réservés aux jeunes ou aux enfants et certains petits opérateurs (Mint, CIC Mobile…) n’y figurent pas.</p>
 <p class="choix"><a href="comparer.html">Quel réseau capte le mieux chez moi ?</a></p>
 </main>
 <footer class="mu">
@@ -81,33 +86,65 @@ let marques=[],cat='tous';
 const lien=(url,texte)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${texte}</a>`;
 function carte({m,o}){
   const reseau=m.reseau?`Réseau ${nomOp(m.reseau)}`:'';
-  const releve=m.source?`D’après ${lien(m.source.url,esc(m.source.nom))}, ${jour(m.date)}`:`Relevé sur le site officiel le ${jour(m.date)}`;
+  const releve=m.source?`D’après ${lien(m.source.url,esc(m.source.nom))}, ${jour(m.date)}`:`Prix relevé sur le site officiel le ${jour(m.date)}`;
+  const frais=[carteSim(o),o.activation?'activation '+euros(o.activation):'',o.engagement?'':o.resil?'résiliation '+euros(o.resil):'résiliation gratuite'].filter(Boolean).join(' · ');
   return `<li class="carte forfait ${m.reseau?classe(m.reseau):''}"><div class="ligne"><div><h3>${esc(m.nom)}</h3>${o.nom?`<div class="mu">${esc(o.nom)}</div>`:''}</div><div class="prix"><strong>${euros(o.prix)}</strong><span class="mu">par mois</span></div></div>`+
     `<p class="volume"><strong>${volume(o.go)}</strong>${o.g?' · '+esc(o.g):''}${reseau?' · '+reseau:''}</p>`+
     (o.ensuite?`<p class="ensuite">Puis ${esc(o.ensuite)}</p>`:'')+
+    (o.engagement?`<p class="ensuite">Engagement ${o.engagement} mois</p>`:'')+
+    `<p class="frais">${frais[0].toUpperCase()+frais.slice(1)}</p><p class="mu">1re année : ${euros(Math.round((12*o.prix+o.sim+(o.activation||0))*100)/100)}</p>`+
     [o.note,m.note].filter(Boolean).map(n=>`<p class="mu">${esc(n)}</p>`).join('')+
     `<p class="mu">${releve}${ageJours(m.date)>60?' · <strong class="ancien">prix à revérifier</strong>':''}</p>${m.lien?`<p class="offre">${lien(m.lien,'Voir chez '+esc(m.nom))}</p>`:''}</li>`;
 }
+// 102 offres d'un coup feraient une page interminable sur téléphone
+const PAR_PAGE=24;
+let montrees=PAR_PAGE, mini=0, maxi=0;
 function afficher(){
-  const mini=+$('mini').value, reseau=$('reseau').value;
+  const reseau=$('reseau').value, libre=$('libre').checked;
   document.querySelectorAll('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===cat));
   $('apropos').textContent=CATEGORIES[cat];
   // Une marque au réseau au choix reste proposée sur Orange, SFR et Bouygues
   const retenues=marques.filter(m=>(cat==='tous'||m.cat===cat)&&(!reseau||(m.reseau?m.reseau===reseau:reseau!=='FREE MOBILE')));
-  const offres=retenues.flatMap(m=>m.offres.filter(o=>o.go>=mini).map(o=>({m,o})))
+  const offres=retenues.flatMap(m=>m.offres.filter(o=>o.go>=mini&&(!maxi||o.prix<=maxi)&&!(libre&&o.engagement)).map(o=>({m,o})))
     .sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go);
   $('compte').textContent=offres.length+(offres.length>1?' forfaits':' forfait');
-  $('liste').innerHTML=offres.length?`<ul class="forfaits-liste">${offres.map(carte).join('')}</ul>`:'<div class="carte vide">Aucun forfait ne correspond à ces filtres.</div>';
+  const reste=offres.length-montrees;
+  $('liste').innerHTML=offres.length?`<ul class="forfaits-liste">${offres.slice(0,montrees).map(carte).join('')}</ul>`+
+    (reste>0?`<button type="button" id="suite">Voir ${reste>1?'les '+reste+' autres forfaits':'le dernier forfait'}</button>`:''):
+    '<div class="carte vide">Aucun forfait ne correspond à ces filtres.</div>';
+  const suite=$('suite');
+  if(suite)suite.onclick=()=>{
+    const premier=montrees;montrees=Infinity;afficher();
+    const h=document.querySelectorAll('.forfait h3')[premier];h.tabIndex=-1;h.focus();
+  };
+}
+const filtrer=()=>{montrees=PAR_PAGE;if(marques.length)afficher();};
+$('curseurs').innerHTML=curseur('go','Données au minimum',VOLUMES,0,texteData)+curseur('max','Prix maximum',BUDGETS,0,texteBudget);
+const champ=nom=>document.querySelector(`[data-curseur="${nom}"]`);
+const lireFiltres=()=>{mini=lireCurseur(champ('go'),VOLUMES,texteData);maxi=lireCurseur(champ('max'),BUDGETS,texteBudget);};
+$('curseurs').oninput=()=>{lireFiltres();filtrer();};
+lireFiltres();
+// Une ligne par marque : frais relevés sur ses offres
+function tableauFrais(){
+  const par={};
+  for(const m of marques)for(const o of m.offres){
+    const f=par[m.nom]??={sim:new Set(),resil:new Set()};
+    f.sim.add(o.sim);if(!o.engagement)f.resil.add(o.resil||0);
+  }
+  const fourchette=(s,zero)=>{const v=[...s].sort((a,b)=>a-b);return !v.length?'—':v.length===1?(v[0]?euros(v[0]):zero):(v[0]?euros(v[0]):'0 €')+' à '+euros(v[v.length-1]);};
+  $('frais').innerHTML=Object.entries(par).sort((a,b)=>a[0].localeCompare(b[0],'fr'))
+    .map(([nom,f])=>`<tr><th scope="row">${esc(nom)}</th><td>${fourchette(f.sim,'offerte')}</td><td>${fourchette(f.resil,'gratuite')}</td></tr>`).join('');
 }
 // #eco choisit la catégorie ; #reseau=orange (depuis les résultats) filtre le réseau à partir de 20 Go
 const depuisAdresse=()=>{
   const h=location.hash.slice(1);
   if(CATEGORIES[h])cat=h;
   const op=Object.keys(FICHIERS).find(o=>h==='reseau='+FICHIERS[o]);
-  if(op){cat='tous';$('reseau').value=op;$('mini').value='20';}
+  if(op){cat='tous';$('reseau').value=op;champ('go').value=VOLUMES.indexOf(20);lireFiltres();}
+  montrees=PAR_PAGE;
 };
-document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;history.replaceState(null,'','#'+cat);if(marques.length)afficher();});
-$('mini').onchange=$('reseau').onchange=()=>marques.length&&afficher();
+document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;history.replaceState(null,'','#'+cat);filtrer();});
+$('reseau').onchange=$('libre').onchange=filtrer;
 addEventListener('hashchange',()=>{depuisAdresse();if(marques.length)afficher();});
 depuisAdresse();
 (async()=>{
@@ -117,7 +154,7 @@ depuisAdresse();
     const j=await chargerForfaits();marques=j.marques;
     const age=ageJours(j.releve);
     if(age>45){$('vieux').hidden=false;$('vieux').textContent=`Ces prix ont été relevés il y a ${Math.floor(age/7)} semaines : ils ont probablement changé. Vérifiez chez l’opérateur.`;}
-    afficher();
+    tableauFrais();afficher();
   }
   catch{$('liste').innerHTML='<div class="carte vide">Les forfaits sont indisponibles pour le moment.</div>';}
 })();

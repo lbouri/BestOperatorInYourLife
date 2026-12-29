@@ -41,7 +41,8 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .champ{position:relative;flex:1 1 0;min-width:0}.adr{width:100%}
 .icone{width:44px;flex:none;padding:0;display:grid;place-items:center}.icone svg{width:20px;height:20px}
 .saut{flex-basis:100%;height:0}
-.lieu label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}.poids{width:84px}
+.lieu label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}.poids{width:68px}.lieu label:has(select){flex:1 1 76px;max-width:130px;min-width:0}.lieu select{width:100%;padding-inline:6px}
+@media(max-width:359px){.lieu{column-gap:6px}.poids{width:50px}.lieu input.poids{padding-inline:8px}.lieu label:has(select){flex-basis:68px}.lieu select{padding-inline:0}.lieu .retirer{width:36px}}
 .retirer{margin-left:auto}
 .sugg{position:absolute;z-index:2;left:0;right:-52px;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px #0004}
 .sugg li{padding:10px;cursor:pointer;border-radius:8px}.sugg li[aria-selected=true],.sugg li:hover{background:var(--doux)}
@@ -150,7 +151,7 @@ h1 a{color:inherit;text-decoration:none}
 .forfait .ligne{align-items:flex-start}.forfait h3{margin:0}
 .prix{text-align:right;flex:none}.prix strong{display:block;font-size:1.5rem;line-height:1.2;white-space:nowrap}
 .ensuite{color:var(--err);font-weight:600}
-.forfait .offre{margin-top:auto}.offre a{display:inline-block;padding:10px 0 4px;font-weight:600}
+.forfait .frais{font-weight:600}.forfait .offre{margin-top:auto}.offre a{display:inline-block;padding:10px 0 4px;font-weight:600}
 p.choix{margin:16px 0 0}
 @media(min-width:900px){
   .choix{flex-direction:row}.choix>a{flex:1}.choix div{flex:2}
@@ -168,7 +169,10 @@ p.choix{margin:16px 0 0}
 :root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-bar a,:root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-control-attribution{background:#181c25;color:#e9ebf2;border-color:#2c3341}
 :root[data-theme=dark] :is(#carte-trajet,.carte-autour) .leaflet-control-attribution a{color:#86a8ff}
 .partage{margin:12px 0}.partage button{width:100%}.partage p{margin:6px 0 0}.partage p:empty{margin:0}.partage input{width:100%}#recu p{margin:0 0 8px}
-.budget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.budget label{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:.8rem;color:var(--mu)}.budget select{width:100%}
+.budget,#curseurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:4px 16px;margin:8px 0}#curseurs{width:100%;margin:0}
+.curseur{display:flex;flex-direction:column;font-size:.9rem}.curseur output{font-weight:700}.curseur input[type=range]{width:100%;min-height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--ac)}
+.coche{display:flex;align-items:center;gap:8px;min-height:44px;align-self:end}.coche input{width:20px;height:20px;min-height:0;accent-color:var(--ac)}
+#suite{width:100%}.frais-marques table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}.frais-marques th,.frais-marques td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
 a.bouton{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:500}
 .voir-antennes{width:100%;margin-top:8px}.neuf ul{list-style:none;padding:0;margin:6px 0}.neuf li{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.neuf p{margin:10px 0 0}.neuf summary{cursor:pointer;padding:10px 0}
 .reseaux-carte button small{color:var(--mu)}

@@ -31,7 +31,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 
 **Quatre façons de comparer**
 
-- **Mes lieux** : maison, travail, loisirs… chacun avec sa priorité de 1 à 10, et « indispensable » pour écarter les réseaux trop faibles.
+- **Mes lieux** : maison, travail, loisirs… chacun avec sa priorité de 1 à 10, « indispensable » pour écarter les réseaux trop faibles, et l'épaisseur des murs pour juger la réception à l'intérieur.
 - **En voiture** : couverture le long du trajet, jusqu'à 8 étapes, sur une carte.
 - **En train** : une ligne ou plusieurs qui se suivent, d'après les mesures de l'Arcep à bord.
 - **Territoire** : département, région ou intercommunalité.
@@ -48,7 +48,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 
 - Bandeau toujours visible : raccourcis, thème et recherche d'une ville ou d'une adresse, sans toucher aux lieux enregistrés.
 - Page d'accueil avec le classement en France métropolitaine et par région.
-- [Forfaits mobiles](https://lbouri.github.io/BestOperatorInYourLife/forfaits.html) en trois catégories (premium, éco, low cost) et marques présentes sur chaque réseau.
+- [Forfaits mobiles](https://lbouri.github.io/BestOperatorInYourLife/forfaits.html) en trois catégories (premium, éco, low cost) et marques présentes sur chaque réseau, avec curseurs de données et de prix, prix de la carte SIM et frais de résiliation.
 - [Guide pour changer d'opérateur](https://lbouri.github.io/BestOperatorInYourLife/changer.html) en gardant son numéro.
 - Adapté au téléphone et à l'ordinateur, installable sur l'écran d'accueil, thème clair ou sombre.
 - Aucun compte, aucun serveur applicatif.
@@ -68,7 +68,7 @@ flowchart LR
 
 Le site est republié chaque lundi et à chaque modification de `main`. Le navigateur ne télécharge que les tuiles utiles à la recherche.
 
-Seules la 4G et la 5G sont notées. La note réunit la couverture (60 % par défaut), le débit (25 %) et la densité de sites (15 %). En zone « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
+Seules la 4G et la 5G sont notées. Pour chaque lieu, l'option « Murs » (fins, moyens ou épais) réduit la portée des antennes pour estimer la réception à l'intérieur. La note réunit la couverture (60 % par défaut), le débit (25 %) et la densité de sites (15 %). En zone « Auto », le profil passe progressivement de campagne (2 sites à moins de 2 km) à ville (14 sites). Les débits mesurés par l'Arcep sont affichés à part.
 
 ## Essayer en local
 
@@ -114,7 +114,7 @@ Puis ouvrir <http://localhost:8000>. Pour un essai avec un petit extrait, préfi
 
 ## Limites
 
-L'estimation est indicative. Elle ignore le relief, les murs, les tunnels et la saturation du réseau. Le « débit » noté est un indice relatif, pas une vitesse mesurée. Les prix des forfaits peuvent avoir changé depuis leur relevé.
+L'estimation est indicative. Elle ignore le relief, les tunnels et la saturation du réseau. Les murs ne comptent que si vous les indiquez, en ordre de grandeur. Le « débit » noté est un indice relatif, pas une vitesse mesurée. Les prix des forfaits peuvent avoir changé depuis leur relevé.
 
 ## Vie privée
 

@@ -1,6 +1,11 @@
 // Barème partagé entre la page (index.html) et le calcul des territoires à la publication (territoires.js)
 const PORTEES={700:[2,10],800:[2,10],900:[2,10],1800:[1.2,5],2100:[1,4],2600:[.8,2],3500:[.4,1.2],26000:[.15,0]};
 const DEBIT={700:1,800:1,900:1,1800:2,2100:1.5,2600:2,3500:6,26000:6};
+// Perte en traversant un mur, en dB, pour les bandes basses (700 à 900 MHz), moyennes (1800 à 2100) et hautes (2600 et plus).
+// Ce sont des ordres de grandeur : les fréquences basses traversent mieux.
+const MURS={__proto__:null,fins:[3,5,7],moyens:[6,9,14],epais:[10,15,22]};
+// Le signal décroît comme la distance puissance 3,5 : perdre L dB revient à diviser la portée par 10^(L/35)
+const facteurMurs=(murs,b)=>MURS[murs]?10**(-MURS[murs][b<1000?0:b<2600?1:2]/35):1;
 const rad=x=>x*Math.PI/180;
 const borne=x=>Math.min(1,Math.max(0,x));
 // Sous cet indice de couverture, un opérateur est jugé insuffisant
@@ -34,10 +39,10 @@ function retenir(liste,antennesTuile,p,rayon){
 }
 
 // Meilleur signal par bande et par site, pour chaque opérateur ; ville va de 0 (campagne) à 1
-function signaux(proches,ville){
+function signaux(proches,ville,murs){
   const sig={};
   for(const a of proches){
-    const [enVille,enCampagne]=PORTEES[a.b], portee=enCampagne+(enVille-enCampagne)*ville;
+    const [enVille,enCampagne]=PORTEES[a.b], portee=(enCampagne+(enVille-enCampagne)*ville)*facteurMurs(murs,a.b);
     if(portee<=0)continue;
     let s=1/(1+(a.d/portee)**3.5);
     if(a.az.length){
@@ -59,4 +64,4 @@ function densites(sig){
 // Part « ville » selon le nombre de sites à moins de 2 km
 const partVille=proches=>borne((new Set(proches.map(a=>a.site)).size-2)/12);
 
-if(typeof module!=='undefined')module.exports={SEUIL,niveau,lisible,retenir,signaux,debitDe,partVille,densites};
+if(typeof module!=='undefined')module.exports={SEUIL,MURS,niveau,lisible,retenir,signaux,debitDe,partVille,densites};

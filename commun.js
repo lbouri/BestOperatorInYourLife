@@ -68,7 +68,17 @@ function chargerForfaits(){
   return catalogue;
 }
 // Sous les résultats : parmi les réseaux où une offre convient au budget, le mieux noté ; à moins de 3 points, le moins cher
-const CLE_BUDGET='budget-v1', BUDGETS=[0,5,10,15,20,30], VOLUMES=[1,20,100,200];
+// Les curseurs avancent par paliers ; un prix maximum de 0 veut dire « sans limite »
+const CLE_BUDGET='budget-v1', BUDGETS=[2,3,5,8,10,12,15,18,20,25,30,40,0], VOLUMES=[0,1,5,10,20,30,40,60,80,100,130,150,200,250,300,350,500,9999];
+const texteBudget=v=>v?v+' € par mois':'sans limite';
+const texteData=v=>!v?'peu importe':v===9999?'illimité':v+' Go';
+const curseur=(nom,titre,valeurs,v,texte)=>`<label class="curseur"><span>${titre} : <output>${texte(v)}</output></span><input type="range" data-curseur="${nom}" min="0" max="${valeurs.length-1}" step="1" value="${valeurs.indexOf(v)}" aria-label="${titre}" aria-valuetext="${texte(v)}"></label>`;
+// Lit un curseur et met son libellé à jour
+function lireCurseur(champ,valeurs,texte){
+  const v=valeurs[+champ.value];
+  champ.setAttribute('aria-valuetext',texte(v));champ.parentElement.querySelector('output').textContent=texte(v);
+  return v;
+}
 let choisi;
 function budgetMemorise(){
   if(choisi)return choisi;
@@ -78,19 +88,19 @@ function budgetMemorise(){
 // classement = [[opérateur, note]] ; max = 0 : sans limite
 function choisirForfaits(marques,classement,max,go){
   const lignes=classement.filter(([op])=>FICHIERS[op]).map(([op,note])=>({op,note,offre:marques.filter(m=>m.reseau===op)
-    .flatMap(m=>m.offres.filter(o=>o.go>=go&&(!max||o.prix<=max)).map(o=>({m,o}))).sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go)[0]}));
+    .flatMap(m=>m.offres.filter(o=>!o.engagement&&o.go>=go&&(!max||o.prix<=max)).map(o=>({m,o}))).sort((a,b)=>a.o.prix-b.o.prix||b.o.go-a.o.go)[0]}));
   const possibles=lignes.filter(l=>l.offre), haut=Math.max(...possibles.map(l=>l.note));
   return {lignes,choix:possibles.filter(l=>haut-l.note<3).sort((a,b)=>a.offre.o.prix-b.offre.o.prix||b.note-a.note)[0]};
 }
-const decrire=({m,o})=>`${esc(m.nom)}, ${volume(o.go)}, <strong>${euros(o.prix)}</strong>${o.ensuite?` <span class="mu">puis ${esc(o.ensuite)}</span>`:''}`;
+const carteSim=o=>o.sim?'SIM '+euros(o.sim):'SIM offerte';
+const decrire=({m,o})=>`${esc(m.nom)}, ${volume(o.go)}, <strong>${euros(o.prix)}</strong>${o.ensuite?` <span class="mu">puis ${esc(o.ensuite)}</span>`:''} <span class="mu">· ${carteSim(o)}</span>`;
 async function proposerForfaits(cible,classement){
   if(!cible||!classement.some(([op])=>FICHIERS[op]))return;
   let j;try{j=await chargerForfaits();}catch{return;}
   const [max,go]=budgetMemorise();
-  const liste=(nom,valeurs,choisie,texte)=>`<select data-budget="${nom}">${valeurs.map(v=>`<option value="${v}"${v===choisie?' selected':''}>${texte(v)}</option>`).join('')}</select>`;
   cible.innerHTML='<div class="carte"><h3>Forfaits selon votre budget</h3><div class="budget">'+
-    `<label>Maximum par mois ${liste('max',BUDGETS,max,v=>v?v+' €':'Peu importe')}</label>`+
-    `<label>Données, au moins ${liste('go',VOLUMES,go,v=>v+' Go')}</label></div><div class="choix-forfait" aria-live="polite"></div>`+
+    curseur('max','Prix maximum',BUDGETS,max,texteBudget)+curseur('go','Données au minimum',VOLUMES,go,texteData)+
+    '</div><div class="choix-forfait" aria-live="polite"></div>'+
     '<p class="mu"><a href="changer.html">Changer d’opérateur en gardant son numéro</a></p></div>';
   const remplir=()=>{
     const [max,go]=budgetMemorise(), {lignes,choix}=choisirForfaits(j.marques,classement,max,go);
@@ -99,11 +109,11 @@ async function proposerForfaits(cible,classement){
       (choix!==lignes[0]&&!lignes[0].offre?`<p>Le réseau le mieux noté, ${nomOp(lignes[0].op)}, n’a pas d’offre à ce prix.</p>`:''))+
       '<ul>'+lignes.map(l=>`<li class="${classe(l.op)}">${badge(l.op)}<span><strong>${nomOp(l.op)}</strong><br>${l.offre?decrire(l.offre):'<span class="mu">rien à ce prix</span>'}</span>`+
         (l.offre?`<a href="forfaits.html#reseau=${FICHIERS[l.op]}" aria-label="Voir les forfaits sur le réseau ${nomOp(l.op)}">Voir</a>`:'')+'</li>').join('')+'</ul>'+
-      `<p class="mu">Réseaux dans l’ordre du classement ; à moins de 3 points d’écart, le moins cher l’emporte. Prix relevés le ${jour(j.releve)}${ageJours(j.releve)>45?' : à revérifier, ils datent':''}.</p>`;
+      `<p class="mu">Réseaux dans l’ordre du classement ; à moins de 3 points d’écart, le moins cher l’emporte. Offres sans engagement, prix relevés le ${jour(j.releve)}${ageJours(j.releve)>45?' : à revérifier, ils datent':''}.</p>`;
   };
-  cible.querySelectorAll('select').forEach(s=>s.onchange=()=>{
-    const v=nom=>+cible.querySelector(`[data-budget="${nom}"]`).value;
-    choisi=[v('max'),v('go')];
+  const champ=nom=>cible.querySelector(`[data-curseur="${nom}"]`);
+  cible.querySelectorAll('[data-curseur]').forEach(c=>c.oninput=()=>{
+    choisi=[lireCurseur(champ('max'),BUDGETS,texteBudget),lireCurseur(champ('go'),VOLUMES,texteData)];
     try{localStorage.setItem(CLE_BUDGET,JSON.stringify(choisi));}catch{}
     remplir();
   });
