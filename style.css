@@ -67,6 +67,13 @@ html:has(.valider){scroll-padding-bottom:96px}
 .attente li::before{counter-increment:etape;content:counter(etape);grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac);color:var(--on);font-weight:700}
 #exemples{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#exemples button{border-radius:99px;padding-inline:16px}
 #attente-france{margin-top:20px;text-align:left}#attente-france h3{margin-bottom:8px}#attente-france a{color:var(--ac)}#attente-france .op .barre{margin-bottom:6px}
+@media(min-width:1000px){
+  .attente{padding:24px 12px 16px}
+  .attente ol{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+  .attente li{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;row-gap:4px;padding:14px 10px}.attente li::before{grid-row:auto;margin-bottom:4px}
+  #attente-france .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}#attente-france .ligne{font-size:.86rem;white-space:nowrap}
+}
+@media(min-width:1100px){.attente{padding:28px 28px 20px}}
 .verdict{font-size:1.15rem;margin:0 0 14px}
 .ligne{display:flex;justify-content:space-between;gap:8px}
 .barre{height:10px;border-radius:5px;background:var(--bd);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--op,var(--ac));border-radius:5px}
@@ -108,9 +115,6 @@ footer a,#out-zone a{color:var(--ac)}
 @media(min-width:1100px){
   .page{max-width:1280px}
   .rangs{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .attente{padding:28px 28px 20px}
-  .attente ol{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
-  .attente li{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;row-gap:4px;padding:14px 12px}.attente li::before{grid-row:auto;margin-bottom:4px}
   .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 }
 @media(min-width:900px) and (pointer:fine){
