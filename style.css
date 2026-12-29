@@ -45,7 +45,7 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 .retirer{margin-left:auto}
 .sugg{position:absolute;z-index:2;left:0;right:-52px;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px #0004}
 .sugg li{padding:10px;cursor:pointer;border-radius:8px}.sugg li[aria-selected=true],.sugg li:hover{background:var(--doux)}
-.actions{display:flex;flex-wrap:wrap;gap:8px}#go{flex:1 1 100%;order:-1;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}#add,#reset{flex:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px}#add,#reset{flex:1}
 .mu{color:var(--mu);font-size:.88rem}
 .lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #etat:not(:empty),#etat-trajet:not(:empty),#etat-zone:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before,#etat-trajet.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
@@ -53,6 +53,20 @@ button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button
 @media(prefers-reduced-motion:reduce){#etat.charge::before,#etat-trajet.charge::before{animation:none}}
 .vide{border-style:dashed;box-shadow:none;color:var(--mu)}.vide ol{padding-left:20px;margin:8px 0 0}
 .alerte{border-color:#c77700}
+/* Le bouton de validation reste à portée en bas de l'écran tant que le formulaire est visible */
+.valider{position:sticky;bottom:0;z-index:1;margin-top:8px;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--bd)}
+.carte .valider{background:var(--card)}
+.valider button{width:100%;min-height:48px;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
+.valider p:not(:empty){margin-top:8px!important;margin-bottom:0}.valider p{margin:0}
+html:has(.valider){scroll-padding-bottom:96px}
+/* Panneau affiché avant les premiers résultats */
+.attente{text-align:center;padding:20px 14px;background:linear-gradient(var(--doux),var(--card) 45%)}
+.attente-image{width:72px;height:72px}.attente h2{margin:10px 0 2px;font-size:1.35rem;text-wrap:balance}.attente>p{margin:0}
+.attente ol{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px;counter-reset:etape;text-align:left}
+.attente li{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.attente li::before{counter-increment:etape;content:counter(etape);grid-row:span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac);color:var(--on);font-weight:700}
+#exemples{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}#exemples button{border-radius:99px;padding-inline:16px}
+#attente-france{margin-top:20px;text-align:left}#attente-france h3{margin-bottom:8px}#attente-france a{color:var(--ac)}#attente-france .op .barre{margin-bottom:6px}
 .verdict{font-size:1.15rem;margin:0 0 14px}
 .ligne{display:flex;justify-content:space-between;gap:8px}
 .barre{height:10px;border-radius:5px;background:var(--bd);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--op,var(--ac));border-radius:5px}
@@ -94,8 +108,10 @@ footer a,#out-zone a{color:var(--ac)}
 @media(min-width:1100px){
   .page{max-width:1280px}
   .rangs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .attente{padding:28px 28px 20px}
+  .attente ol{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+  .attente li{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;row-gap:4px;padding:14px 12px}.attente li::before{grid-row:auto;margin-bottom:4px}
   .ops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
-  .vide ol{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 }
 @media(min-width:900px) and (pointer:fine){
   .lieu{padding:10px 14px;gap:6px 8px}.lieu input,.lieu select,.lieu button{min-height:38px;padding-block:4px}.indispensable{min-height:28px!important}

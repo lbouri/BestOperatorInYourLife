@@ -56,8 +56,9 @@
 <div id="recu" class="carte alerte" hidden><p>Lieux reçus par un lien. Vos lieux enregistrés ne changent pas.</p><button type="button" id="revenir">Revenir à mes lieux</button></div>
 <form id="form">
 <div id="lieux"></div>
-<div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button><button type="submit" id="go">Comparer les opérateurs</button></div>
-<p id="etat" role="status"></p>
+<div class="actions"><button type="button" id="add">+ Ajouter un lieu</button><button type="button" id="reset">Effacer</button></div>
+<div class="valider"><button type="submit" id="go">Comparer les opérateurs</button>
+<p id="etat" role="status"></p></div>
 </form>
 <p class="mu">Priorité de 1 à 10. Vos lieux restent mémorisés sur cet appareil ; les adresses saisies sont envoyées au géocodage de l’IGN.</p>
 
@@ -72,8 +73,8 @@
 <div class="champ"><label for="arrivee">Arrivée</label>
 <input class="adr" id="arrivee" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-arrivee" aria-autocomplete="list">
 <ul class="sugg" id="sugg-arrivee" role="listbox" hidden></ul></div>
-<button type="submit" id="go-trajet">Comparer sur ce trajet</button>
-<p id="etat-trajet" role="status"></p>
+<div class="valider"><button type="submit" id="go-trajet">Comparer sur ce trajet</button>
+<p id="etat-trajet" role="status"></p></div>
 </form></div>
 <div class="carte" id="train" hidden><h2>Trajet en train</h2>
 <div class="lignes-train">
@@ -90,8 +91,8 @@
 <div class="champ"><label for="territoire">Département, région ou intercommunalité</label>
 <input class="adr" id="territoire" placeholder="ex. 35, Bretagne, Rennes" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg-territoire" aria-autocomplete="list">
 <ul class="sugg" id="sugg-territoire" role="listbox" hidden></ul></div>
-<button type="submit" id="go-zone">Voir ce territoire</button>
-<p id="etat-zone" role="status"></p>
+<div class="valider"><button type="submit" id="go-zone">Voir ce territoire</button>
+<p id="etat-zone" role="status"></p></div>
 </form></div>
 <div class="carte reglages" id="reglages" role="group" aria-labelledby="t-reglages"><h2 id="t-reglages">Ce qui compte pour vous</h2>
 <label for="w-couv">Couverture <output id="o-couv" for="w-couv">60&nbsp;%</output></label>
@@ -107,7 +108,14 @@
 <button type="button" id="defaut">Revenir à 60 / 25 / 15</button></div>
 </section>
 <section id="resultats" aria-label="Résultats">
-<div id="vide" class="carte vide">Vos résultats apparaîtront ici.<ol><li>Saisissez une adresse ou utilisez votre position.</li><li>Réglez la priorité de chaque lieu.</li><li>Lancez la comparaison.</li></ol></div>
+<div id="vide" class="carte attente">
+<svg class="attente-image" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#2456d6"/><path d="M14 34 32 20l18 14v16a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#fff"/><g fill="#2456d6"><rect x="22" y="42" width="5" height="6" rx="1"/><rect x="29.5" y="37" width="5" height="11" rx="1"/><rect x="37" y="32" width="5" height="16" rx="1"/></g><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g></svg>
+<h2 id="attente-titre"></h2>
+<p class="mu">Vos résultats apparaîtront ici.</p>
+<ol id="attente-etapes"></ol>
+<p id="exemples">Essayer avec <button type="button">Rennes</button><button type="button">Lyon</button><button type="button">Toulouse</button></p>
+<div id="attente-france" hidden><h3>En attendant, en France métropolitaine</h3><div class="ops"></div><p class="mu"><a href="./">Voir le détail par région</a></p></div>
+</div>
 <div id="out"></div>
 <div id="out-trajet" hidden></div>
 <div id="out-train" hidden></div>
@@ -200,23 +208,50 @@ function charger(){
 charger();
 $('add').onclick=()=>{ajouter();memoriser();};
 const dire=(texte,charge=false,erreur=false)=>{$('etat').textContent=texte;$('etat').className=charge?'charge':erreur?'erreur':'';};
-const MODES={lieux:{sortie:'out',panneau:'p-lieux',aide:null},
-  trajet:{sortie:'out-trajet',panneau:'trajet',aide:'Saisissez un départ et une arrivée pour voir la couverture le long du trajet.'},
-  train:{sortie:'out-train',panneau:'train',aide:'Choisissez une ou plusieurs lignes pour comparer les mesures de chaque opérateur.'},
-  zone:{sortie:'out-zone',panneau:'zone',aide:'Choisissez un département, une région ou une intercommunalité.'}};
+const MODES={
+  lieux:{sortie:'out',panneau:'p-lieux',titre:'Quel réseau capte le mieux chez vous ?',
+    etapes:[['Saisissez vos adresses','Ou utilisez votre position'],['Réglez les priorités','De 1 à 10 pour chaque lieu'],['Lancez la comparaison','Classement et forfaits']]},
+  trajet:{sortie:'out-trajet',panneau:'trajet',titre:'Quel réseau tient sur la route ?',
+    etapes:[['Départ et arrivée','Et des étapes si besoin'],['Lancez la comparaison','Itinéraire routier de l’IGN'],['Regardez la carte','Les passages faibles y sont marqués']]},
+  train:{sortie:'out-train',panneau:'train',titre:'Quel réseau tient dans le train ?',
+    etapes:[['Cherchez une ville','Ou le nom d’une ligne'],['Choisissez la ligne','Et ses correspondances'],['Comparez','Mesures de l’Arcep à bord']]},
+  zone:{sortie:'out-zone',panneau:'zone',titre:'Quel réseau sur votre territoire ?',
+    etapes:[['Tapez un nom','Département, région ou intercommunalité'],['Choisissez dans la liste','Puis validez'],['Comparez','Classement pondéré par les habitants']]}};
 let mode='lieux';
-const aideLieux=$('vide').innerHTML;
 const majVide=()=>{$('vide').hidden=$(MODES[mode].sortie).childElementCount>0;};
 function choisirMode(nouveau){
   mode=nouveau;
   for(const [nom,m] of Object.entries(MODES)){$(m.panneau).hidden=$(m.sortie).hidden=nom!==mode;}
   $('reglages').hidden=mode==='train';
   document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
-  $('vide').innerHTML=MODES[mode].aide||aideLieux;majVide();
+  majAttente();majVide();
   if(mode==='train')chargerLignes();
   if(mode==='zone')chargerTerritoires().catch(()=>direZone(SANS_TERRITOIRES,'erreur'));
 }
 document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>choisirMode(b.dataset.mode));
+function majAttente(){
+  const m=MODES[mode];
+  $('attente-titre').textContent=m.titre;
+  $('attente-etapes').innerHTML=m.etapes.map(([a,b])=>`<li><strong>${esc(a)}</strong><span class="mu">${esc(b)}</span></li>`).join('');
+  $('exemples').hidden=mode!=='lieux';
+  // Les notes estimées n'ont rien à voir avec les mesures à bord des trains
+  $('attente-france').hidden=mode==='train'||!france;
+}
+let france;
+function montrerFrance(){
+  if(!france)return;
+  const tri=classerTerritoire(france,parts());
+  $('attente-france').querySelector('.ops').innerHTML=tri.map(([o,r],i)=>`<div class="op ${classe(o)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(o)}</span><strong>${r.note.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${r.note.toFixed(0)}%"></i></div></div>`).join('');
+}
+$('exemples').querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  let p;try{[p]=await chercher(b.textContent,1);}catch{}
+  if(p)ouvrirRecherche(p);else signaler('Recherche indisponible, réessayez.');
+});
+// Fait venir les résultats à l'écran : toujours sur téléphone, et sur ordinateur si l'on a défilé plus bas qu'eux
+function montrerResultats(cible=$('resultats')){
+  if(matchMedia('(max-width:899px)').matches||cible.getBoundingClientRect().top<0)
+    cible.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
 const vider=()=>{fermerCartesAutour();$('out').textContent='';majVide();};
 // Message d'erreur : on le fait aussi défiler à l'écran
 const signaler=texte=>{dire(texte,false,true);$('etat').scrollIntoView({block:'nearest'});};
@@ -324,6 +359,7 @@ function majReglages(){
 let dernier;
 function reclasser(){
   majReglages();
+  montrerFrance();
   try{localStorage.setItem(CLE_POIDS,JSON.stringify(CRITERES.map(k=>+$('w-'+k).value)));}catch{}
   // Les classements affichés suivent les curseurs, sans rien retélécharger
   if(dernier&&$('out').childElementCount)afficher(...dernier);
@@ -333,6 +369,11 @@ function reclasser(){
 poidsMemorises().forEach((v,i)=>{$('w-'+CRITERES[i]).value=v;});
 majReglages();
 CRITERES.forEach(k=>$('w-'+k).oninput=reclasser);
+majAttente();
+json('data/france.json').then(async d=>{
+  await meta.catch(()=>{});
+  france=d.france;montrerFrance();majAttente();
+}).catch(()=>{});
 $('defaut').onclick=()=>{CRITERES.forEach((k,i)=>{$('w-'+k).value=ORIGINE[i];});reclasser();};
 
 function afficher(tous,erreurs){
@@ -596,7 +637,7 @@ $('form-trajet').onsubmit=async e=>{
     afficherTrajet(lieux,route,points,tri);direTrajet('');
     dessinerCarte(lieux,route,points,tri);
     $('etat-trajet').innerHTML='<span class="lecteur">Résultats du trajet affichés.</span>';
-    if(matchMedia('(max-width:899px)').matches)$('out-trajet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    montrerResultats($('out-trajet'));
   }catch(err){
     if(moi===tourTrajet)erreur('Échec : '+(err instanceof TypeError||err.name==='TimeoutError'?'service injoignable, réessayez':err.message));
   }
@@ -696,7 +737,7 @@ function montrerLignes(){
   proposerForfaits($('out-train').querySelector('.offres-reseau'),notes);
   majVide();
   // Avec plusieurs lignes, on reste sur la saisie tant que toutes ne sont pas choisies
-  if(choix.length===troncs().length&&matchMedia('(max-width:899px)').matches)$('out-train').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(choix.length===troncs().length)montrerResultats($('out-train'));
 }
 
 // Territoires : chiffres calculés à la publication par territoires.js
@@ -728,7 +769,7 @@ function afficherTerritoire(t,defiler=true){
     '<p class="mu">Estimation à la mairie de chaque commune, pondérée par les habitants : les hameaux isolés sont moins bien couverts. Chiffres officiels : <a href="https://www.arcep.fr/cartes-et-donnees/nos-cartes/la-couverture-mobile-par-departement.html">cartes de l’Arcep par département</a>.</p></div>'+partage('')+'<div class="offres-reseau"></div>';
   majVide();
   proposerForfaits($('out-zone').querySelector('.offres-reseau'),paires);
-  if(defiler&&matchMedia('(max-width:899px)').matches)$('out-zone').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(defiler)montrerResultats($('out-zone'));
 }
 let choixZone=null;
 const fermerZone=suggestions($('territoire'),$('sugg-territoire'),()=>{choixZone=null;effacerZone();},
@@ -774,7 +815,7 @@ $('form').onsubmit=async e=>{
     if(!lieux.length)throw Error(erreurs[0]);
     afficher(lieux,erreurs);dire('');
     $('etat').innerHTML='<span class="lecteur">Résultats affichés.</span>';
-    if(matchMedia('(max-width:899px)').matches)$('resultats').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    montrerResultats();
   }catch(err){if(moi===tache)signaler('Échec : '+err.message);}
   if(moi===tache)$('go').disabled=false;
 };
@@ -833,7 +874,7 @@ async function ouvrirPartage(code){
       const t=(await chargerTerritoires()).find(x=>x.id===d.id);
       if(t){$('territoire').value=t.nom+' · '+GENRES[t.type];afficherTerritoire(t);}
     }
-  }catch{$('vide').textContent='Ce lien n’a pas pu être ouvert.';$('vide').hidden=false;}
+  }catch{$('attente-titre').textContent='Ce lien n’a pas pu être ouvert.';$('vide').hidden=false;}
 }
 
 // Affiche des lieux venus d'ailleurs (lien ou recherche) sans remplacer ceux mémorisés
