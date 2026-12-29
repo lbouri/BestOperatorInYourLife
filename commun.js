@@ -115,3 +115,72 @@ const pourcent=x=>(x>0&&x<1?'&lt;1':x<100&&x>99?'&gt;99':Math.round(x))+'&nbsp;%
 const lignesTerritoire=tri=>tri.map(([op,r],i)=>`<div class="op ${classe(op)}"><div class="ligne"><span class="nom">${i+1}. ${nomLogo(op)}</span><strong>${r.note.toFixed(0)} / 100</strong></div><div class="barre" aria-hidden="true"><i style="width:${r.note.toFixed(0)}%"></i></div>`+
   `<div>Bonne couverture : <strong>${pourcent(r.bonne)}</strong> des habitants · faible&nbsp;: ${pourcent(r.faible)} · 5G&nbsp;: ${pourcent(r.g5)}</div>`+
   (r.mal.length?`<div class="mu">Faible notamment à : ${r.mal.map(esc).join(', ')}</div>`:'')+'</div>').join('');
+
+// Adresses et lieux nommés (mairie, gare…) ; les intercommunalités, départements et régions n'ont pas de point utile
+// Comparaison de noms sans accents, traits d'union ni majuscules
+const nu=t=>String(t).normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[-’' ]+/g,' ').trim().toLowerCase();
+async function chercher(q,limite){
+  const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&limit=10&q='+encodeURIComponent(q));
+  const trouves=j.features.filter(f=>![f.properties.category].flat().some(c=>c==='epci'||c==='département'||c==='région')).map(f=>{
+    const [lon,lat]=f.geometry.coordinates, x=f.properties, un=v=>[v].flat()[0]||'';
+    const label=x.type==='municipality'?`${x.name} (${x.postcode})`:
+      x.label||[un(x.toponym||x.name),[un(x.postcode),un(x.city)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    const cle=un(x.toponym||x.name)+'|'+un(x.citycode);
+    // À score voisin, l'adresse l'emporte : pour une commune, elle vise le bourg plutôt que le centre géométrique
+    // Un nom de commune saisi seul désigne la commune, pas un lieu-dit ou une rue homonyme ailleurs
+    const commune=x.type==='municipality'&&nu(x.name)===nu(q);
+    return {lat,lon,label,cle,score:x.score??1,rang:(x.score??1)+(x._type==='address'?.05:0)+(commune?.1:0)};
+  }).sort((a,b)=>b.rang-a.rang);
+  return trouves.filter((p,i)=>trouves.findIndex(q=>q.cle===p.cle)===i).slice(0,limite);
+}
+
+// Sous ce score, la réponse du géocodage est souvent un autre endroit
+const SUR=.6;
+// Liste de suggestions d'adresses sous un champ ; renvoie la fonction qui la ferme
+function suggestions(champ,liste,surSaisie,surChoix,source=chercher,mini=3){
+  let props=[], actif=-1, attente, tour=0;
+  const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
+  const choisir=i=>{const p=props[i];fermer();surChoix(p);};
+  const marquer=()=>[...liste.children].forEach((li,i)=>{
+    li.setAttribute('aria-selected',i===actif);if(i===actif)champ.setAttribute('aria-activedescendant',li.id);
+  });
+  champ.oninput=()=>{
+    surSaisie();fermer();
+    const q=champ.value.trim(), moi=tour;if(q.length<mini)return;
+    attente=setTimeout(async()=>{
+      let trouves;try{trouves=await source(q,5);}catch{return;}
+      if(moi!==tour||!trouves.length)return;
+      props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${liste.id}-${i}">${esc(p.label)}</li>`).join('');
+      [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
+      liste.hidden=false;champ.setAttribute('aria-expanded','true');
+    },300);
+  };
+  champ.onkeydown=e=>{
+    if(liste.hidden)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=e.key==='ArrowDown'?(actif+1)%props.length:(actif<=0?props.length:actif)-1;marquer();}
+    else if(e.key==='Enter'&&actif>=0){e.preventDefault();choisir(actif);}
+    else if(e.key==='Escape')fermer();
+  };
+  champ.onblur=fermer;
+  return fermer;
+}
+// Recherche du bandeau : le lieu trouvé est classé sur comparer.html, sans toucher aux lieux enregistrés
+const CLE_CHERCHE='chercher';
+(()=>{
+  const form=$('cherche'), champ=$('q');
+  const aller=p=>{
+    champ.value='';champ.blur();
+    if(window.ouvrirRecherche)return ouvrirRecherche(p);
+    try{sessionStorage.setItem(CLE_CHERCHE,JSON.stringify(p));}catch{}
+    location.href='comparer.html#chercher';
+  };
+  const fermer=suggestions(champ,$('sugg-q'),()=>champ.setCustomValidity(''),p=>aller(p));
+  form.onsubmit=async e=>{
+    e.preventDefault();fermer();
+    const q=champ.value.trim();if(!q)return champ.focus();
+    const refuser=t=>{champ.setCustomValidity(t);champ.reportValidity();};
+    let p;try{[p]=await chercher(q,1);}catch{return refuser('Recherche indisponible, réessayez.');}
+    if(!p)return refuser('Adresse introuvable.');
+    aller({...p,doute:p.score<SUR?q:''});
+  };
+})();

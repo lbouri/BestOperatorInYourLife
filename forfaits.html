@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="page">
-<header>
+<header class="bandeau">
+<div>
 <a class="lien-logo" href="./" aria-label="Retour à l’accueil" title="Accueil">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="logo" aria-hidden="true">
   <rect width="64" height="64" rx="15" fill="#2456d6"/>
@@ -29,13 +29,21 @@
   <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g>
 </svg>
 </a>
-<div><h1><a href="./" title="Accueil">Les forfaits mobiles</a></h1>
-<p>Premium, éco ou low cost : comparez les prix.</p></div>
+<a class="nom-site" href="./">Quel opérateur chez moi&nbsp;?</a>
+<nav class="liens" aria-label="Menu principal"><a href="./">Accueil</a><a href="comparer.html">Comparer</a><a href="forfaits.html" aria-current="page">Forfaits</a><a href="changer.html">Changer</a></nav>
+<form id="cherche" class="cherche" role="search">
+<input id="q" type="search" placeholder="Ville ou adresse" aria-label="Chercher une ville ou une adresse" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sugg-q" aria-autocomplete="list">
+<ul class="sugg" id="sugg-q" role="listbox" hidden></ul>
+</form>
 <button type="button" id="theme" class="icone" aria-label="Thème sombre" title="Thème clair ou sombre" aria-pressed="false">
 <svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
 <svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.500 17.500 5 19"/></svg>
 </button>
+</div>
 </header>
+<div class="page">
+<div class="entete"><h1>Les forfaits mobiles</h1>
+<p>Premium, éco ou low cost : comparez les prix.</p></div>
 <main class="forfaits">
 <div class="modes" role="group" aria-label="Catégorie de forfaits">
 <button type="button" data-cat="tous" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Tous</button>

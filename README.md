@@ -46,6 +46,7 @@ Un comparateur qui part de vos lieux de vie et des antennes déclarées à l'ANF
 
 **Aussi**
 
+- Bandeau toujours visible : raccourcis, thème et recherche d'une ville ou d'une adresse, sans toucher aux lieux enregistrés.
 - Page d'accueil avec le classement en France métropolitaine et par région.
 - [Forfaits mobiles](https://lbouri.github.io/BestOperatorInYourLife/forfaits.html) en trois catégories (premium, éco, low cost) et marques présentes sur chaque réseau.
 - [Guide pour changer d'opérateur](https://lbouri.github.io/BestOperatorInYourLife/changer.html) en gardant son numéro.

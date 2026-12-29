@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="page">
-<header>
+<header class="bandeau">
+<div>
 <a class="lien-logo" href="./" aria-label="Retour à l’accueil" title="Accueil">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="logo" aria-hidden="true">
   <rect width="64" height="64" rx="15" fill="#2456d6"/>
@@ -29,13 +29,21 @@
   <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g>
 </svg>
 </a>
-<div><h1><a href="./">Quel opérateur chez moi&nbsp;?</a></h1>
-<p>Comparez les réseaux mobiles là où vous vivez vraiment.</p></div>
+<a class="nom-site" href="./">Quel opérateur chez moi&nbsp;?</a>
+<nav class="liens" aria-label="Menu principal"><a href="./">Accueil</a><a href="comparer.html" aria-current="page">Comparer</a><a href="forfaits.html">Forfaits</a><a href="changer.html">Changer</a></nav>
+<form id="cherche" class="cherche" role="search">
+<input id="q" type="search" placeholder="Ville ou adresse" aria-label="Chercher une ville ou une adresse" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sugg-q" aria-autocomplete="list">
+<ul class="sugg" id="sugg-q" role="listbox" hidden></ul>
+</form>
 <button type="button" id="theme" class="icone" aria-label="Thème sombre" title="Thème clair ou sombre" aria-pressed="false">
 <svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
 <svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.500 17.500 5 19"/></svg>
 </button>
+</div>
 </header>
+<div class="page">
+<div class="entete"><h1 class="lecteur">Quel opérateur chez moi&nbsp;?</h1>
+<p>Comparez les réseaux mobiles là où vous vivez vraiment.</p></div>
 <main class="grille">
 <section aria-label="Votre recherche">
 <div class="modes" role="group" aria-label="Type de comparaison">
@@ -132,26 +140,6 @@ async function itineraire(url){
 }
 
 
-// Adresses et lieux nommés (mairie, gare…) ; les intercommunalités, départements et régions n'ont pas de point utile
-// Comparaison de noms sans accents, traits d'union ni majuscules
-const nu=t=>String(t).normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[-’' ]+/g,' ').trim().toLowerCase();
-async function chercher(q,limite){
-  const j=await json('https://data.geopf.fr/geocodage/search?autocomplete=1&index=address,poi&limit=10&q='+encodeURIComponent(q));
-  const trouves=j.features.filter(f=>![f.properties.category].flat().some(c=>c==='epci'||c==='département'||c==='région')).map(f=>{
-    const [lon,lat]=f.geometry.coordinates, x=f.properties, un=v=>[v].flat()[0]||'';
-    const label=x.type==='municipality'?`${x.name} (${x.postcode})`:
-      x.label||[un(x.toponym||x.name),[un(x.postcode),un(x.city)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    const cle=un(x.toponym||x.name)+'|'+un(x.citycode);
-    // À score voisin, l'adresse l'emporte : pour une commune, elle vise le bourg plutôt que le centre géométrique
-    // Un nom de commune saisi seul désigne la commune, pas un lieu-dit ou une rue homonyme ailleurs
-    const commune=x.type==='municipality'&&nu(x.name)===nu(q);
-    return {lat,lon,label,cle,score:x.score??1,rang:(x.score??1)+(x._type==='address'?.05:0)+(commune?.1:0)};
-  }).sort((a,b)=>b.rang-a.rang);
-  return trouves.filter((p,i)=>trouves.findIndex(q=>q.cle===p.cle)===i).slice(0,limite);
-}
-
-// Sous ce score, la réponse du géocodage est souvent un autre endroit
-const SUR=.6;
 async function geocoder(adresse){
   const [p]=await chercher(adresse,1);if(!p)throw Error('Adresse introuvable : '+adresse);
   return {lat:p.lat,lon:p.lon,label:p.label,doute:p.score<SUR?adresse:''};
@@ -172,35 +160,7 @@ function memoriser(){
   try{localStorage.setItem(CLE,JSON.stringify(lire().map(({el,...l})=>l)));}catch{}
 }
 
-const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs'};
-// Liste de suggestions d'adresses sous un champ ; renvoie la fonction qui la ferme
-function suggestions(champ,liste,surSaisie,surChoix,source=chercher,mini=3){
-  let props=[], actif=-1, attente, tour=0;
-  const fermer=()=>{clearTimeout(attente);tour++;liste.hidden=true;actif=-1;champ.setAttribute('aria-expanded','false');champ.removeAttribute('aria-activedescendant');};
-  const choisir=i=>{const p=props[i];fermer();surChoix(p);};
-  const marquer=()=>[...liste.children].forEach((li,i)=>{
-    li.setAttribute('aria-selected',i===actif);if(i===actif)champ.setAttribute('aria-activedescendant',li.id);
-  });
-  champ.oninput=()=>{
-    surSaisie();fermer();
-    const q=champ.value.trim(), moi=tour;if(q.length<mini)return;
-    attente=setTimeout(async()=>{
-      let trouves;try{trouves=await source(q,5);}catch{return;}
-      if(moi!==tour||!trouves.length)return;
-      props=trouves;liste.innerHTML=props.map((p,i)=>`<li role="option" id="${liste.id}-${i}">${esc(p.label)}</li>`).join('');
-      [...liste.children].forEach((li,i)=>{li.onpointerdown=e=>e.preventDefault();li.onclick=()=>choisir(i);});
-      liste.hidden=false;champ.setAttribute('aria-expanded','true');
-    },300);
-  };
-  champ.onkeydown=e=>{
-    if(liste.hidden)return;
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();actif=e.key==='ArrowDown'?(actif+1)%props.length:(actif<=0?props.length:actif)-1;marquer();}
-    else if(e.key==='Enter'&&actif>=0){e.preventDefault();choisir(actif);}
-    else if(e.key==='Escape')fermer();
-  };
-  champ.onblur=fermer;
-  return fermer;
-}
+const TITRES={maison:'Maison',travail:'Travail',loisir:'Loisirs',recherche:'Lieu cherché'};
 let numero=0;
 function ajouter({nom='autre',adr='',poids=5,zone='auto',pos=null,requis=false}={}){
   const id='sugg'+(++numero), d=document.createElement('div');d.className='lieu carte';d.dataset.nom=nom;d.pos=pos;
@@ -856,7 +816,7 @@ async function ouvrirPartage(code){
         return {nom:TITRES[nom]?nom:'autre',adr:pos.label,pos,poids:Math.min(10,Math.max(1,Math.round(poids)||5)),zone:['ville','campagne'].includes(zone)?zone:'auto',requis:!!requis};
       });
       if(!lieux.length)return;
-      recu=true;$('recu').hidden=false;$('lieux').textContent='';lieux.forEach(ajouter);$('form').requestSubmit();
+      montrerRecu('Lieux reçus par un lien.',lieux);
     }else if(d.m==='trajet'){
       const points=d.p.slice(0,ETAPES_MAX+2).map(point);
       if(points.length<2)return;
@@ -876,7 +836,21 @@ async function ouvrirPartage(code){
   }catch{$('vide').textContent='Ce lien n’a pas pu être ouvert.';$('vide').hidden=false;}
 }
 
+// Affiche des lieux venus d'ailleurs (lien ou recherche) sans remplacer ceux mémorisés
+function montrerRecu(origine,lieux){
+  annuler();vider();recu=true;
+  $('recu').hidden=false;$('recu').firstElementChild.textContent=origine+' Vos lieux enregistrés ne changent pas.';
+  $('lieux').textContent='';lieux.forEach(ajouter);$('form').requestSubmit();
+}
+function ouvrirRecherche(p){
+  if(!p)try{p=JSON.parse(sessionStorage.getItem(CLE_CHERCHE));sessionStorage.removeItem(CLE_CHERCHE);}catch{}
+  if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return;
+  choisirMode('lieux');
+  montrerRecu('Recherche ponctuelle.',[{nom:'recherche',adr:p.label,pos:p,poids:10}]);
+}
+
 async function ouvrirDemande(){
+  if(location.hash==='#chercher'){history.replaceState(null,'',location.pathname+location.search);return ouvrirRecherche();}
   if(location.hash.startsWith('#partage='))return ouvrirPartage(location.hash.slice(9));
   const [onglet,id]=location.hash.slice(1).split('=');
   if(!MODES[onglet])return;

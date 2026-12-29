@@ -3,21 +3,33 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 .page{max-width:1080px;margin:auto;padding:16px}
-header{display:flex;gap:14px;align-items:center;margin:8px 0 20px}#theme{margin-left:auto;align-self:flex-start}
-#theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:52px;height:52px;flex:none}.lien-logo{display:flex;flex:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px}
+#theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:40px;height:40px;flex:none}.lien-logo{display:flex;flex:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:12px}
 .onde{opacity:.85;animation:emet 1.8s ease-in-out 3}.onde.loin{animation-delay:.3s}
 body:has(.charge) .onde{animation:emet-vite 1s ease-in-out infinite}body:has(.charge) .onde.loin{animation-delay:.2s}
 @keyframes emet{0%,100%{opacity:.85}35%{opacity:.15}60%{opacity:1}}
 @keyframes emet-vite{0%,100%{opacity:1}50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.onde,body:has(.charge) .onde{animation:none}}
-h1{text-wrap:balance;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
-/* Téléphone : titre sur une seule ligne, dimensionné selon l'écran ; le bouton de thème passe à côté du sous-titre */
-@media(max-width:599px){
-  header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo titre titre" "logo texte theme";gap:4px 10px}
-  header>div{display:contents}header p{grid-area:texte;margin:0;font-size:.9rem}
-  h1{grid-area:titre;white-space:nowrap;font-size:min(calc((100vw - 82px) / 14),2rem)}
-  .lien-logo{grid-area:logo}.logo{width:40px;height:40px}#theme{grid-area:theme;margin:0;align-self:center}
+h1{text-wrap:balance;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}.entete{margin:0 0 16px}.entete p{margin:4px 0 0;color:var(--mu)}
+/* Bandeau qui reste en haut : logo, nom, recherche, thème et raccourcis ; sur une ligne quand l'écran est large */
+html{scroll-padding-top:132px}
+.bandeau{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--bd)}
+.bandeau>div{max-width:1080px;margin:auto;padding:6px 16px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo nom theme" "logo champ theme" "liens liens liens";column-gap:10px;align-items:center}
+.lien-logo{grid-area:logo}#theme{grid-area:theme;margin:0}
+.nom-site{grid-area:nom;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:min(.95rem,calc((100vw - 136px) / 13.5));line-height:1.4;color:var(--fg);text-decoration:none}
+.cherche{grid-area:champ;position:relative}.cherche input{width:100%;min-height:38px;padding-block:4px}.cherche .sugg{top:100%;left:-54px;right:-54px}
+.liens{grid-area:liens;display:flex;gap:4px}
+.liens a{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;white-space:nowrap;border-bottom:3px solid transparent;color:var(--mu);font-size:.9rem;font-weight:500;text-decoration:none}
+.liens a[aria-current]{border-bottom-color:var(--ac);color:var(--ac);font-weight:700}
+@media(min-width:1000px){
+  html{scroll-padding-top:72px}
+  .bandeau>div{grid-template-columns:auto auto auto minmax(0,1fr) auto;grid-template-areas:"logo nom liens champ theme";column-gap:18px;padding-block:8px}
+  .nom-site{font-size:1.15rem}.liens{align-self:stretch}.liens a{flex:none;padding:0 8px}
+  .cherche{justify-self:end;width:100%;max-width:340px}.cherche .sugg{left:0;right:0}
 }
+@media(min-width:1100px){.bandeau>div{max-width:1280px}}
+/* Téléphone couché : le bandeau prendrait trop de hauteur pour rester affiché */
+@media(max-height:500px){.bandeau{position:static}html{scroll-padding-top:0}}
+.texte{max-width:680px;overflow-wrap:anywhere}.texte a{color:var(--ac)}.texte ul{padding-left:20px}
 h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
 .grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats>div>h2:first-child{margin-top:0}}

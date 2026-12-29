@@ -14,69 +14,42 @@
 <link rel="apple-touch-icon" href="icones/icone-180.png">
 <title>Confidentialité et données – Quel opérateur chez moi ?</title>
 <script>try{if(localStorage.getItem('theme')==='dark')document.documentElement.dataset.theme='dark';}catch{}</script>
-<style>
-:root{color-scheme:light;--bg:#fff;--card:#fff;--fg:#171b24;--mu:#586071;--bd:#dde1ea;--ac:#2456d6;--on:#fff;--champ:#8a93a6;--doux:#e9eefc;--ombre:0 1px 2px #1018280d,0 8px 24px #1018280f;--orange:#ff7900;--sfr:#d6001c;--bouygues:#0095d9;--free:#2b2d33;--sur-free:#fff;--err:#b42318;--fond-err:#fdecea}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--card:#181c25;--fg:#e9ebf2;--mu:#a4acbd;--bd:#2c3341;--ac:#86a8ff;--on:#0b1020;--champ:#626d84;--doux:#202a45;--ombre:none;--free:#d5d8e0;--sur-free:#111;--err:#ff9b8f;--fond-err:#3a1d1b}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-.page{max-width:1080px;margin:auto;padding:16px}
-header{display:flex;gap:14px;align-items:center;margin:8px 0 20px}#theme{margin-left:auto;align-self:flex-start}
-#theme .soleil,:root[data-theme=dark] #theme .lune{display:none}:root[data-theme=dark] #theme .soleil{display:block}.logo{width:52px;height:52px;flex:none}
-h1{font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:var(--mu)}
-h2{font-size:1.15rem;margin:24px 0 10px}h3{font-size:1rem;margin:0 0 4px;overflow-wrap:anywhere}
-.grille{display:grid;gap:8px 28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.grille{grid-template-columns:400px minmax(0,1fr);align-items:start}#resultats>:first-child,#resultats #out>h2:first-child{margin-top:0}}
-input,select,button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--champ);border-radius:10px;background:var(--card);color:var(--fg)}
-button{cursor:pointer;font-weight:500}button:hover{border-color:var(--ac)}button:disabled{opacity:.6;cursor:wait}
-:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-.carte{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--ombre)}
-.lieu{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.champ{position:relative;flex:1 1 0;min-width:0}.adr{width:100%}
-.icone{width:44px;flex:none;padding:0;display:grid;place-items:center}.icone svg{width:20px;height:20px}
-.saut{flex-basis:100%;height:0}
-.lieu label{font-size:.8rem;color:var(--mu);display:flex;flex-direction:column;gap:2px}.poids{width:84px}
-.retirer{margin-left:auto}
-.sugg{position:absolute;z-index:2;left:0;right:-52px;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px #0004}
-.sugg li{padding:10px;cursor:pointer;border-radius:8px}.sugg li[aria-selected=true],.sugg li:hover{background:var(--doux)}
-.actions{display:flex;flex-wrap:wrap;gap:8px}#go{flex:1 1 100%;order:-1;background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}#add,#reset{flex:1}
-.mu{color:var(--mu);font-size:.88rem}
-.lecteur{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#etat:not(:empty){display:flex;gap:10px;align-items:center}#etat.charge::before{content:"";width:18px;height:18px;flex:none;border-radius:50%;border:3px solid var(--bd);border-top-color:var(--ac);animation:tourne .8s linear infinite}
-@keyframes tourne{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){#etat.charge::before{animation:none}}
-.vide{border-style:dashed;box-shadow:none;color:var(--mu)}.vide ol{padding-left:20px;margin:8px 0 0}
-.alerte{border-color:#c77700}
-.verdict{font-size:1.15rem;margin:0 0 14px}
-.ligne{display:flex;justify-content:space-between;gap:8px}
-.barre{height:10px;border-radius:5px;background:var(--bd);margin:4px 0 12px;overflow:hidden}.barre i{display:block;height:100%;background:var(--op,var(--ac));border-radius:5px}
-.orange{--op:var(--orange);--sur:#111}.sfr{--op:var(--sfr);--sur:#fff}.bouygues{--op:var(--bouygues);--sur:#111}.free{--op:var(--free);--sur:var(--sur-free)}
-.op{border-top:1px solid var(--bd);padding:10px 0 2px}
-.puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.puces span{background:var(--doux);border-radius:99px;padding:2px 10px;font-size:.82rem}
-.indispensable{flex-direction:row!important;align-items:center;gap:8px!important;flex-basis:100%;min-height:44px;font-size:.9rem!important}
-.indispensable input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ac)}
-.nom{display:inline-flex;align-items:center;gap:8px}
-.badge{width:26px;height:26px;flex:none;display:inline-grid;place-items:center;border-radius:8px;background:var(--op,var(--doux));color:var(--sur,var(--fg));font-size:.8rem;font-weight:700}
-img.badge{background:#fff;object-fit:contain;padding:2px}
-.faible{color:var(--err);font-size:.85rem;margin:-8px 0 12px}
-.marques{font-size:.85rem;color:var(--mu);margin:-8px 0 12px}.marques summary{cursor:pointer;padding:4px 0}
-.titre{flex:1 1 0;align-self:center}
-footer a{color:var(--ac)}
-#etat.erreur{color:var(--err);background:var(--fond-err);border:1px solid var(--err);border-radius:10px;padding:10px 12px}
-footer{margin-top:24px}
-</style>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="style.css">
 <style>main{max-width:680px;overflow-wrap:anywhere}main a{color:var(--ac)}ul{padding-left:20px}</style>
 </head>
 <body>
+<header class="bandeau">
+<div>
+<a class="lien-logo" href="./" aria-label="Retour à l’accueil" title="Accueil">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="logo" aria-hidden="true">
+  <rect width="64" height="64" rx="15" fill="#2456d6"/>
+  <path d="M14 34 32 20l18 14v16a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2z" fill="#fff"/>
+  <g fill="#2456d6"><rect x="22" y="42" width="5" height="6" rx="1"/><rect x="29.500" y="37" width="5" height="11" rx="1"/><rect x="37" y="32" width="5" height="16" rx="1"/></g>
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="translate(0 -4)"><path class="onde" d="M27 20a8 8 0 0 1 10 0"/><path class="onde loin" d="M22 15a15 15 0 0 1 20 0"/></g>
+</svg>
+</a>
+<a class="nom-site" href="./">Quel opérateur chez moi&nbsp;?</a>
+<nav class="liens" aria-label="Menu principal"><a href="./">Accueil</a><a href="comparer.html">Comparer</a><a href="forfaits.html">Forfaits</a><a href="changer.html">Changer</a></nav>
+<form id="cherche" class="cherche" role="search">
+<input id="q" type="search" placeholder="Ville ou adresse" aria-label="Chercher une ville ou une adresse" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sugg-q" aria-autocomplete="list">
+<ul class="sugg" id="sugg-q" role="listbox" hidden></ul>
+</form>
+<button type="button" id="theme" class="icone" aria-label="Thème sombre" title="Thème clair ou sombre" aria-pressed="false">
+<svg class="lune" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
+<svg class="soleil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.500 17.500 5 19"/></svg>
+</button>
+</div>
+</header>
 <div class="page">
-<main>
-<p><a href="./">← Retour à l’accueil</a></p>
+<main class="texte">
 <h1>Confidentialité et données</h1>
 <p>Pas de compte, pas de cookie, pas de publicité, pas de mesure d’audience. Le site n’a pas de serveur à lui : son auteur ne reçoit pas vos adresses.</p>
 <h2>Ce qui reste sur votre appareil</h2>
 <p>Vos lieux (adresses, position si vous l’utilisez, priorités, réglages), le budget de forfait et le choix du thème sont gardés dans le stockage local du navigateur. Le bouton « Effacer » supprime les lieux ; effacer les données du site dans le navigateur supprime tout.</p>
 <h2>Ce qui sort de votre appareil</h2>
 <ul>
-<li><strong>IGN (Géoplateforme, data.geopf.fr)</strong> : le texte saisi dans un champ d’adresse, dès le troisième caractère pour les suggestions, puis au lancement de la comparaison. Pour un trajet, les coordonnées du départ, des étapes et de l’arrivée sont envoyées au service d’itinéraire de l’IGN. Les cartes (trajet, antennes autour d’un lieu) chargent leur fond depuis l’IGN, qui voit donc la zone affichée ; autour d’un lieu, c’est son voisinage.</li>
+<li><strong>IGN (Géoplateforme, data.geopf.fr)</strong> : le texte saisi dans un champ d’adresse, y compris la recherche en haut des pages, dès le troisième caractère pour les suggestions, puis au lancement de la comparaison. Pour un trajet, les coordonnées du départ, des étapes et de l’arrivée sont envoyées au service d’itinéraire de l’IGN. Les cartes (trajet, antennes autour d’un lieu) chargent leur fond depuis l’IGN, qui voit donc la zone affichée ; autour d’un lieu, c’est son voisinage.</li>
 <li><strong>GitHub Pages (hébergeur)</strong> : GitHub enregistre l’adresse IP des visiteurs pour des raisons de sécurité. Les fichiers d’antennes demandés indiquent aussi la zone approximative comparée (carrés d’environ 10 km). Voir la <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">déclaration de confidentialité de GitHub</a>.</li>
 </ul>
 <p>Le bouton « Utiliser ma position » demande l’accord du navigateur. Les coordonnées de vos lieux ainsi obtenues ne sont pas envoyées à l’IGN. Les champs du trajet ne sont pas mémorisés.</p>
@@ -85,8 +58,9 @@ footer{margin-top:24px}
 <p>Antennes : ANFR. Débits mesurés : Arcep, Licence Ouverte. Géocodage : IGN.</p>
 <h2>Code et contact</h2>
 <p><a href="https://github.com/lbouri/BestOperatorInYourLife">github.com/lbouri/BestOperatorInYourLife</a></p>
-<p class="mu">Mise à jour : 28 décembre 2026.</p>
+<p class="mu">Mise à jour : 29 décembre 2026.</p>
 </main>
 </div>
+<script src="commun.js"></script>
 </body>
 </html>
